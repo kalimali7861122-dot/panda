@@ -1,0 +1,440 @@
+import React, { useState, useEffect } from 'react';
+import { Header } from './components/Header';
+import { PromoBanner } from './components/PromoBanner';
+import { CuisineSwimlane } from './components/CuisineSwimlane';
+import { DailyDealsSwimlane } from './components/DailyDealsSwimlane';
+import { HomechefsSwimlane } from './components/HomechefsSwimlane';
+import { AppDownloadBanner } from './components/AppDownloadBanner';
+import { RestaurantGrid } from './components/RestaurantGrid';
+import { RestaurantPage } from './components/RestaurantPage';
+import { CartDrawer } from './components/CartDrawer';
+import { FavoritesModal } from './components/FavoritesModal';
+import { AddressModal } from './components/AddressModal';
+import { AuthModal } from './components/AuthModal';
+import { CityBottomInfo } from './components/CityBottomInfo';
+import { Footer } from './components/Footer';
+import { CUISINES_DATA, HOMECHEFS_DATA, ALL_RESTAURANTS_DATA } from './data/foodpandaData';
+import { Restaurant, MenuItem, CartItem, Order, FilterState } from './types';
+import { BankOfferBanner } from './components/BankOfferBanner';
+import { TopDealsSwimlane } from './components/TopDealsSwimlane';
+import { getDiscountedPrice } from './lib/priceUtils';
+import { CheckoutView } from './components/CheckoutView';
+import { AdminPage } from './components/AdminPage';
+
+export default function App() {
+  // Global Filter State
+  const [filterState, setFilterState] = useState<FilterState>({
+    searchQuery: '',
+    selectedCuisine: null,
+    priceRange: null,
+    minRating: null,
+    superRestaurantOnly: false,
+    dealsOnly: false,
+    freeDeliveryOnly: false,
+    maxDeliveryTime: null,
+    sortBy: 'popular',
+    serviceType: 'delivery'
+  });
+
+  // User and Address state
+  const [selectedCity, setSelectedCity] = useState<string>(() => {
+    return localStorage.getItem('foodpanda_selected_city') || 'Islamabad';
+  });
+  const [selectedAddress, setSelectedAddress] = useState<string>(() => {
+    return localStorage.getItem('foodpanda_selected_address') || 'H-83, Street 12, Phase 2';
+  });
+  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+
+  // Favorites & Cart
+  const [favorites, setFavorites] = useState<Set<string>>(new Set(['s4lc', 'w1e0', 'v6gt', 'txpe', 'crsk']));
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [activeOrder, setActiveOrder] = useState<Order | null>(null);
+
+  // Page Navigation State ('home' | 'restaurant' | 'checkout' | 'admin')
+  const [currentPage, setCurrentPage] = useState<'home' | 'restaurant' | 'checkout' | 'admin'>('home');
+  const [activeRestaurant, setActiveRestaurant] = useState<Restaurant | null>(null);
+
+  // Auto popup on start if city/address not chosen
+  useEffect(() => {
+    const hasChosen = localStorage.getItem('foodpanda_chosen_address');
+    if (!hasChosen) {
+      setIsAddressModalOpen(true);
+    }
+  }, []);
+
+  // Active Modals & Drawers
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isFavoritesModalOpen, setIsFavoritesModalOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Combine restaurants list for fast lookup
+  const allAvailableRestaurants = [...HOMECHEFS_DATA, ...ALL_RESTAURANTS_DATA];
+
+  // Handle browser URL path and hash for routing
+  useEffect(() => {
+    const handleRouteChange = () => {
+      const path = window.location.pathname;
+      const hash = window.location.hash;
+
+      if (path === '/admin' || hash === '#admin') {
+        setCurrentPage('admin');
+      } else if (path === '/checkout' || hash === '#checkout') {
+        setCurrentPage('checkout');
+      } else if (path.startsWith('/restaurant/') || hash.startsWith('#restaurant-')) {
+        const id = path.replace('/restaurant/', '').replace('#restaurant-', '');
+        const found = allAvailableRestaurants.find(r => r.id === id || r.slug === id);
+        if (found) {
+          setActiveRestaurant(found);
+          setCurrentPage('restaurant');
+        }
+      } else if (path === '/' || path === '' || hash === '' || hash === '#') {
+        setCurrentPage('home');
+        setActiveRestaurant(null);
+      }
+    };
+
+    handleRouteChange();
+    window.addEventListener('popstate', handleRouteChange);
+    window.addEventListener('hashchange', handleRouteChange);
+    return () => {
+      window.removeEventListener('popstate', handleRouteChange);
+      window.removeEventListener('hashchange', handleRouteChange);
+    };
+  }, []);
+
+  // Toast helper
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2500);
+  };
+
+  // Navigate to restaurant page
+  const handleOpenRestaurantPage = (restaurant: Restaurant) => {
+    setActiveRestaurant(restaurant);
+    setCurrentPage('restaurant');
+    window.history.pushState({}, '', `/restaurant/${restaurant.id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Back to home page
+  const handleBackToHome = () => {
+    setCurrentPage('home');
+    setActiveRestaurant(null);
+    window.history.pushState({}, '', '/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Toggle favorite
+  const handleToggleFavorite = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavorites(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        showToast('Removed from favorites');
+      } else {
+        next.add(id);
+        showToast('Added to your favorites ❤️');
+      }
+      return next;
+    });
+  };
+
+  // Add to cart
+  const handleAddToCart = (
+    restaurant: Restaurant,
+    item: MenuItem,
+    quantity: number = 1,
+    options?: { [key: string]: string }
+  ) => {
+    setCartItems(prev => {
+      // Check if from another restaurant
+      if (prev.length > 0 && prev[0].restaurantId !== restaurant.id) {
+        showToast(`Cart switched to ${restaurant.name}`);
+        return [{
+          id: `${restaurant.id}-${item.id}-${Date.now()}`,
+          restaurantId: restaurant.id,
+          restaurantName: restaurant.name,
+          menuItem: item,
+          quantity,
+          selectedOptions: options,
+          itemTotal: getDiscountedPrice(item.price) * quantity
+        }];
+      }
+
+      const existingIndex = prev.findIndex(p => p.menuItem.id === item.id);
+      if (existingIndex > -1) {
+        const updated = [...prev];
+        const newQty = updated[existingIndex].quantity + quantity;
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: newQty,
+          itemTotal: getDiscountedPrice(item.price) * newQty
+        };
+        showToast(`Added ${quantity}x ${item.name} to cart`);
+        return updated;
+      }
+
+      showToast(`Added ${item.name} to cart`);
+      return [
+        ...prev,
+        {
+          id: `${restaurant.id}-${item.id}-${Date.now()}`,
+          restaurantId: restaurant.id,
+          restaurantName: restaurant.name,
+          menuItem: item,
+          quantity,
+          selectedOptions: options,
+          itemTotal: getDiscountedPrice(item.price) * quantity
+        }
+      ];
+    });
+  };
+
+  // Update Cart Quantity
+  const handleUpdateCartQuantity = (id: string, delta: number) => {
+    setCartItems(prev => {
+      return prev
+        .map(item => {
+          if (item.id === id) {
+            const newQty = item.quantity + delta;
+            return newQty > 0
+              ? { ...item, quantity: newQty, itemTotal: getDiscountedPrice(item.menuItem.price) * newQty }
+              : null;
+          }
+          return item;
+        })
+        .filter(Boolean) as CartItem[];
+    });
+  };
+
+  const totalCartCount = cartItems.reduce((acc, it) => acc + it.quantity, 0);
+
+  if (currentPage === 'admin') {
+    return (
+      <AdminPage 
+        onBack={() => {
+          window.history.pushState({}, '', '/');
+          window.dispatchEvent(new PopStateEvent('popstate'));
+          setCurrentPage('home');
+        }} 
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#fafafa] text-gray-900 font-sans flex flex-col selection:bg-pink-100 selection:text-[#ff2b85]">
+      
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 bg-gray-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 border border-gray-800 animate-bounce">
+          <span className="w-2 h-2 rounded-full bg-[#ff2b85]" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Global Header */}
+      <Header
+        filterState={filterState}
+        onFilterChange={setFilterState}
+        selectedAddress={
+          selectedAddress.toLowerCase().endsWith(selectedCity.toLowerCase())
+            ? selectedAddress
+            : `${selectedAddress}, ${selectedCity}`
+        }
+        onOpenAddressModal={() => setIsAddressModalOpen(true)}
+        onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        onOpenFavorites={() => setIsFavoritesModalOpen(true)}
+        onOpenCart={() => setIsCartOpen(true)}
+        cartCount={totalCartCount}
+        favoritesCount={favorites.size}
+        user={user}
+        onLogoClick={handleBackToHome}
+      />
+
+      {/* Page Routing Switch */}
+      {currentPage === 'checkout' ? (
+        <CheckoutView
+          cartItems={cartItems}
+          selectedAddress={selectedAddress}
+          selectedCity={selectedCity}
+          onBack={() => {
+            if (activeRestaurant) {
+              setCurrentPage('restaurant');
+            } else {
+              setCurrentPage('home');
+            }
+          }}
+          onClearCart={() => setCartItems([])}
+          onPlaceOrder={(order) => {
+            setActiveOrder(order);
+          }}
+          onOpenAddressModal={() => setIsAddressModalOpen(true)}
+        />
+      ) : currentPage === 'restaurant' && activeRestaurant ? (
+        // Dedicated Full Page Restaurant Menu View
+        <RestaurantPage
+          key={activeRestaurant.id}
+          restaurant={activeRestaurant}
+          onBack={handleBackToHome}
+          cartItems={cartItems}
+          onAddToCart={handleAddToCart}
+          onUpdateCartQuantity={handleUpdateCartQuantity}
+          onClearCart={() => setCartItems([])}
+          onOpenCart={() => setIsCartOpen(true)}
+          isFavorite={favorites.has(activeRestaurant.id)}
+          onToggleFavorite={handleToggleFavorite}
+          selectedAddress={selectedAddress}
+          selectedCity={selectedCity}
+        />
+      ) : (
+        // Home View
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-2">
+          {/* Top Deals Section (Now 2-column grid at top of home view) */}
+          <TopDealsSwimlane onSelectRestaurant={handleOpenRestaurantPage} />
+
+          {/* Cuisines for you Swimlane */}
+          <CuisineSwimlane
+            cuisines={CUISINES_DATA}
+            selectedCuisine={filterState.selectedCuisine}
+            onSelectCuisine={(cuisine) =>
+              setFilterState(prev => ({
+                ...prev,
+                selectedCuisine: cuisine
+              }))
+            }
+          />
+
+          {/* Your daily deals Swimlane */}
+          <DailyDealsSwimlane
+            onSelectDeal={(code) => {
+              showToast(`Voucher code ${code} copied & applied!`);
+              setIsCartOpen(true);
+            }}
+          />
+
+          {/* Homechefs - flat 15% off Swimlane */}
+          {!filterState.searchQuery && !filterState.selectedCuisine && (
+            <HomechefsSwimlane
+              restaurants={HOMECHEFS_DATA}
+              favorites={favorites}
+              onToggleFavorite={handleToggleFavorite}
+              onSelectRestaurant={handleOpenRestaurantPage}
+            />
+          )}
+
+          {/* All restaurants Grid (Includes Pizza Max, Domino's, etc.) */}
+          <RestaurantGrid
+            restaurants={ALL_RESTAURANTS_DATA}
+            filterState={filterState}
+            onFilterChange={setFilterState}
+            favorites={favorites}
+            onToggleFavorite={handleToggleFavorite}
+            onSelectRestaurant={handleOpenRestaurantPage}
+            cityName={selectedCity}
+            userName={user?.name}
+          />
+
+          {/* Bottom City Information Article & FAQ */}
+          <CityBottomInfo cityName={selectedCity} />
+        </main>
+      )}
+
+      {/* Floating Cart Pill on Mobile (Home Page) */}
+      {currentPage === 'home' && totalCartCount > 0 && !isCartOpen && (
+        <div className="fixed bottom-4 left-4 right-4 sm:hidden z-30 animate-fade-in">
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="w-full bg-[#ff2b85] hover:bg-[#e02075] text-white py-3.5 px-5 rounded-full font-extrabold text-sm shadow-xl flex items-center justify-between transition-all"
+          >
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-white text-[#ff2b85] text-xs font-black flex items-center justify-center">
+                {totalCartCount}
+              </span>
+              <span>View Your Cart</span>
+            </div>
+            <span>
+              Rs. {cartItems.reduce((acc, it) => acc + it.itemTotal, 0)}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Global Footer */}
+      <Footer />
+
+      {/* Global Slide-Over Cart Drawer */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        items={cartItems}
+        onUpdateQuantity={handleUpdateCartQuantity}
+        onClearCart={() => setCartItems([])}
+        selectedAddress={selectedAddress}
+        onPlaceOrder={(order) => {
+          setActiveOrder(order);
+          showToast('🎉 Order placed successfully!');
+        }}
+        activeOrder={activeOrder}
+        onCloseActiveOrder={() => {
+          setActiveOrder(null);
+          setIsCartOpen(false);
+        }}
+        selectedCity={selectedCity}
+        onGoToCheckout={() => {
+          setIsCartOpen(false);
+          window.history.pushState({}, '', '/checkout');
+          window.dispatchEvent(new PopStateEvent('popstate'));
+          setCurrentPage('checkout');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }}
+      />
+
+      {/* Favorites Modal */}
+      <FavoritesModal
+        isOpen={isFavoritesModalOpen}
+        onClose={() => setIsFavoritesModalOpen(false)}
+        favorites={favorites}
+        allRestaurants={allAvailableRestaurants}
+        onToggleFavorite={handleToggleFavorite}
+        onSelectRestaurant={(restaurant) => {
+          setIsFavoritesModalOpen(false);
+          handleOpenRestaurantPage(restaurant);
+        }}
+      />
+
+      {/* Address Selection Modal */}
+      <AddressModal
+        isOpen={isAddressModalOpen}
+        onClose={() => setIsAddressModalOpen(false)}
+        currentAddress={selectedAddress}
+        currentCity={selectedCity}
+        onSelectAddress={(city, addr) => {
+          setSelectedCity(city);
+          setSelectedAddress(addr);
+          localStorage.setItem('foodpanda_selected_city', city);
+          localStorage.setItem('foodpanda_selected_address', addr);
+          localStorage.setItem('foodpanda_chosen_address', 'true');
+          showToast(`Location set to ${addr}, ${city}`);
+        }}
+      />
+
+      {/* Authentication Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        user={user}
+        onLogin={(loggedInUser) => {
+          setUser(loggedInUser);
+          showToast(`Welcome back, ${loggedInUser.name}!`);
+        }}
+        onLogout={() => {
+          setUser(null);
+          showToast('Logged out');
+        }}
+      />
+    </div>
+  );
+}
