@@ -294,7 +294,7 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
     id: 's4lc',
     name: 'Pizza Max',
     slug: 'pizza-max-blue-area',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/s4lc-listing.jpg?width=400&height=225',
+    image: 'https://images.deliveryhero.io/image/fd-pk/Products/98507007.jpg',
     logo: 'https://images.deliveryhero.io/image/fd-pk/LH/s4lc-listing.jpg',
     rating: 4.6,
     reviewCount: '10000+',
@@ -921,30 +921,7 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
       }
     ]
   },
-  {
-    id: 'w1e0',
-    name: "Chattha's",
-    slug: 'chatthas-w1e0',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/w1e0-listing.png?width=400&height=225',
-    rating: 4.7,
-    reviewCount: '5000+',
-    deliveryTime: 'From 15 min',
-    priceRange: '$$$',
-    cuisines: ['Karahi & Handi', 'Pakistani'],
-    deliveryFee: 0,
-    originalDeliveryFee: 229,
-    freeDeliveryFirstOrder: true,
-    isAd: true,
-    isSuperRestaurant: true,
-    dealTag: '10% off',
-    address: 'Sector F-10/2, Islamabad',
-    menu: [
-      { id: 'ch-1', name: 'Signature Desi Chicken Karahi (Full)', description: 'Cooked fresh in front of order with tomatoes, ginger, and green chilies.', price: 1950, category: 'Karahi Special', popular: true },
-      { id: 'ch-2', name: 'Mutton Shinwari Karahi (Half kg)', description: 'Traditional Shinwari style mutton cooked only with salt, animal fat and tomatoes.', price: 2250, category: 'Karahi Special', popular: true },
-      { id: 'ch-3', name: 'Garlic Butter Naan', description: 'Tandoor baked fluffy naan brushed with garlic butter.', price: 90, category: 'Breads' },
-      { id: 'ch-4', name: 'Chattha Special Makhni Handi', description: 'Boneless chicken cubes simmered in velvety tomato cream sauce.', price: 1450, category: 'Handi', popular: true }
-    ]
-  },
+
   {
     id: 's5cc',
     name: 'Pappasallis',

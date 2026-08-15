@@ -25,6 +25,11 @@ import { Restaurant, MenuItem, CartItem } from '../types';
 import { PizzaMaxLogo } from './PizzaMaxLogo';
 import { McDonaldsLogo } from './McDonaldsLogo';
 import { BroadwayPizzaLogo } from './BroadwayPizzaLogo';
+import { KFCLogo } from './KFCLogo';
+import { KababjeesLogo } from './KababjeesLogo';
+import { OPTPLogo } from './OPTPLogo';
+import { HardeesLogo } from './HardeesLogo';
+import { TimmysLogo } from './TimmysLogo';
 import { getRestaurantAddress } from '../data/foodpandaData';
 import { getDiscountedPrice } from '../lib/priceUtils';
 
@@ -63,6 +68,8 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
   const [voucherError, setVoucherError] = useState<string | null>(null);
   const [voucherSuccess, setVoucherSuccess] = useState<string | null>(null);
   const [showInfoModal, setShowInfoModal] = useState(false);
+  const [bannerImg, setBannerImg] = useState<string>(restaurant.image);
+  const [bannerToast, setBannerToast] = useState<string | null>(null);
 
   // Scroll to top on restaurant change
   useEffect(() => {
@@ -136,6 +143,11 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
   const isPizzaMax = restaurant.id === 's4lc' || restaurant.name.toLowerCase().includes('pizza max');
   const isMcDonalds = restaurant.id === 'vflw' || restaurant.name.toLowerCase().includes('mcdonald');
   const isBroadway = restaurant.id === 's3mm' || restaurant.name.toLowerCase().includes('broadway');
+  const isKfc = restaurant.id === 's6to' || restaurant.name.toLowerCase().includes('kfc');
+  const isKababjees = restaurant.id === 'dtja' || restaurant.name.toLowerCase().includes('kababjees');
+  const isOptp = restaurant.id === 'v7hv' || restaurant.name.toLowerCase().includes('optp');
+  const isHardees = restaurant.id === 's8sp' || restaurant.name.toLowerCase().includes('hardee');
+  const isTimmys = restaurant.id === 'timmys-1' || restaurant.name.toLowerCase().includes('timmy');
 
   return (
     <div className="min-h-screen bg-[#f7f7f7] text-gray-900 pb-24">
@@ -196,12 +208,18 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
         <div className="bg-white rounded-3xl overflow-hidden shadow-xs border border-gray-100 mb-6">
           <div className="relative h-48 sm:h-64 lg:h-72 w-full bg-gray-900 overflow-hidden">
             <img
-              src={restaurant.image}
+              src={bannerImg}
               alt={restaurant.name}
               className="w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-700"
               referrerPolicy="no-referrer"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+
+            {bannerToast && (
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/80 text-white text-xs px-3 py-1.5 rounded-full font-bold z-30 shadow-lg animate-fade-in">
+                {bannerToast}
+              </div>
+            )}
 
             {/* Top Badges overlay */}
             <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
@@ -235,6 +253,16 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                     <McDonaldsLogo className="w-full h-full rounded-xl" />
                   ) : isBroadway ? (
                     <BroadwayPizzaLogo className="w-full h-full rounded-xl" />
+                  ) : isKfc ? (
+                    <KFCLogo className="w-full h-full rounded-xl" />
+                  ) : isKababjees ? (
+                    <KababjeesLogo className="w-full h-full rounded-xl" />
+                  ) : isOptp ? (
+                    <OPTPLogo className="w-full h-full rounded-xl" />
+                  ) : isHardees ? (
+                    <HardeesLogo className="w-full h-full rounded-xl" />
+                  ) : isTimmys ? (
+                    <TimmysLogo className="w-full h-full rounded-xl" />
                   ) : restaurant.logo ? (
                     <img src={restaurant.logo} alt={restaurant.name} className="w-full h-full object-cover rounded-xl" referrerPolicy="no-referrer" />
                   ) : (
@@ -484,14 +512,25 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
 
                             {/* Dish Thumbnail photo */}
                             {item.image && (
-                              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden flex-shrink-0 bg-gray-100 relative border border-gray-100">
+                              <div 
+                                onClick={() => {
+                                  setBannerImg(item.image!);
+                                  setBannerToast(`Banner updated to "${item.name}"`);
+                                  setTimeout(() => setBannerToast(null), 2500);
+                                }}
+                                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden flex-shrink-0 bg-gray-100 relative border border-gray-100 cursor-pointer group/img"
+                                title="Click to set as banner image"
+                              >
                                 <img
                                   src={item.image}
                                   alt={item.name}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                  className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-300"
                                   loading="lazy"
                                   referrerPolicy="no-referrer"
                                 />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center p-1 text-center">
+                                  <span className="text-[9px] text-white font-extrabold uppercase tracking-wider bg-[#ff2b85] px-1.5 py-0.5 rounded shadow">Set Banner</span>
+                                </div>
                               </div>
                             )}
                           </div>

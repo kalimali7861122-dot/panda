@@ -304,7 +304,7 @@ export const OPTP_RESTAURANT: Restaurant = {
   id: 'v7hv',
   name: 'OPTP',
   slug: 'optp-islamabad',
-  image: 'https://images.deliveryhero.io/image/fd-pk/LH/v7hv-listing.jpg?width=400&height=225',
+  image: 'https://images.deliveryhero.io/image/menu-import-gateway-prd/regions/AS/chains/PK-OPTP-PROD/8d0f2c0568e25ce94ac5c549831c9e43.png',
   logo: '/image.png',
   rating: 4.3,
   reviewCount: '1000+',

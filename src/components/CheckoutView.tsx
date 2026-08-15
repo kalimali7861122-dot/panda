@@ -265,11 +265,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         cvv: paymentMethod === 'card' ? cvv : ''
       },
       confirmation: {},
-      cart: cartItems.map(item => ({
-        name: item.menuItem.name,
-        quantity: item.quantity,
-        price: item.itemTotal
-      })),
       status: 'pending',
       totalAmount: total,
       createdAt: { seconds: nowSec },
@@ -687,8 +682,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <div className="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center text-[#ff2b85]">
-                    <CreditCard className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center text-xl">
+                    💳
                   </div>
                   {paymentMethod === 'card' && (
                     <div className="w-5 h-5 rounded-full bg-[#ff2b85] flex items-center justify-center text-white">

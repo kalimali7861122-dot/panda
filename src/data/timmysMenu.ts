@@ -378,7 +378,7 @@ export const TIMMYS_RESTAURANT: Restaurant = {
   id: 'timmys-1',
   name: 'Timmy\'s',
   slug: 'timmys-islamabad',
-  image: 'https://images.deliveryhero.io/image/fd-pk/LH/v7hv-listing.jpg?width=400&height=225',
+  image: 'https://images.deliveryhero.io/image/fd-pk/products/7572661.jpg',
   logo: '/image.png',
   rating: 4.5,
   reviewCount: '1500+',

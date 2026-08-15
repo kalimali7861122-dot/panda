@@ -299,7 +299,7 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
                     </div>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-700">
                         <p className="font-extrabold text-gray-900 truncate">{order.userInfo?.name}</p>
-                        <p className="font-bold text-right text-gray-900">{order.userInfo?.phone}</p>
+                        <p className="text-sm font-black bg-white text-black px-2 py-1 rounded text-right shadow-sm">{order.userInfo?.phone}</p>
                         <p className="text-gray-500 truncate">{order.userInfo?.email || 'No email'}</p>
                         <p className="font-bold text-right truncate text-[#ff2b85]">{order.userInfo?.country || 'Pakistan'}</p>
                     </div>

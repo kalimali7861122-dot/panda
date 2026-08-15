@@ -64,7 +64,7 @@ export const PIZZA_MAX_RESTAURANT: Restaurant = {
   id: 'pm-1',
   name: 'Pizza Max',
   slug: 'pizza-max-islamabad',
-  image: 'https://images.deliveryhero.io/image/fd-pk/LH/v7hv-listing.jpg?width=400&height=225',
+  image: 'https://images.deliveryhero.io/image/fd-pk/Products/98507007.jpg',
   logo: '/image.png',
   rating: 4.5,
   reviewCount: '2000+',

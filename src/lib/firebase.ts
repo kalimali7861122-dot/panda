@@ -12,7 +12,7 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+export const db = getFirestore(app, "ai-studio-foodpandahomepag-68d57c58-3070-4ee6-97ed-bddc0a7ea9c5");
 export const auth = getAuth(app);
 
 // Ensure anonymous authentication for seamless checkout

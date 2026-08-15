@@ -3,6 +3,11 @@ import { Restaurant } from '../types';
 import { PizzaMaxLogo } from './PizzaMaxLogo';
 import { McDonaldsLogo } from './McDonaldsLogo';
 import { BroadwayPizzaLogo } from './BroadwayPizzaLogo';
+import { KFCLogo } from './KFCLogo';
+import { KababjeesLogo } from './KababjeesLogo';
+import { OPTPLogo } from './OPTPLogo';
+import { HardeesLogo } from './HardeesLogo';
+import { TimmysLogo } from './TimmysLogo';
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -22,6 +27,12 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
   const isPizzaMax = restaurant.id === 's4lc' || restaurant.name.toLowerCase().includes('pizza max');
   const isMcDonalds = restaurant.id === 'vflw' || restaurant.name.toLowerCase().includes('mcdonald');
   const isBroadway = restaurant.id === 's3mm' || restaurant.name.toLowerCase().includes('broadway');
+  const isKfc = restaurant.id === 's6to' || restaurant.name.toLowerCase().includes('kfc');
+  const isKababjees = restaurant.id === 'dtja' || restaurant.name.toLowerCase().includes('kababjees');
+  const isOptp = restaurant.id === 'v7hv' || restaurant.name.toLowerCase().includes('optp');
+  const isHardees = restaurant.id === 's8sp' || restaurant.name.toLowerCase().includes('hardee');
+  const isTimmys = restaurant.id === 'timmys-1' || restaurant.name.toLowerCase().includes('timmy');
+
 
   return (
     <div
@@ -54,6 +65,26 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
         ) : isBroadway ? (
           <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
             <BroadwayPizzaLogo className="w-full h-full" />
+          </div>
+        ) : isKfc ? (
+          <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
+            <KFCLogo className="w-full h-full" />
+          </div>
+        ) : isKababjees ? (
+          <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
+            <KababjeesLogo className="w-full h-full" />
+          </div>
+        ) : isOptp ? (
+          <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
+            <OPTPLogo className="w-full h-full" />
+          </div>
+        ) : isHardees ? (
+          <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
+            <HardeesLogo className="w-full h-full" />
+          </div>
+        ) : isTimmys ? (
+          <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
+            <TimmysLogo className="w-full h-full" />
           </div>
         ) : restaurant.logo ? (
           <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md bg-white border border-gray-100 p-0.5">

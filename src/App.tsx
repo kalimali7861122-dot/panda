@@ -292,8 +292,11 @@ export default function App() {
       ) : (
         // Home View
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-2">
-          {/* Top Deals Section (Now 2-column grid at top of home view) */}
-          <TopDealsSwimlane onSelectRestaurant={handleOpenRestaurantPage} />
+          {/* Top Deals Section (Now 3-column grid with small 1x1 images and add to cart buttons) */}
+          <TopDealsSwimlane 
+            onSelectRestaurant={handleOpenRestaurantPage} 
+            onAddToCart={handleAddToCart}
+          />
 
           {/* Cuisines for you Swimlane */}
           <CuisineSwimlane

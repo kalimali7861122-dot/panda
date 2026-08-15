@@ -36,6 +36,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [riderTip, setRiderTip] = useState<number>(0);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'online'>('online');
+  const [emptyCartTimeLeft, setEmptyCartTimeLeft] = useState(30 * 60);
+
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      setEmptyCartTimeLeft(prev => (prev > 0 ? prev - 1 : 30 * 60));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatTimer = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
 
   if (!isOpen) return null;
 
@@ -154,7 +168,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   // Regular Cart View
   const subtotal = items.reduce((acc, it) => acc + it.itemTotal, 0);
   const discount = appliedVoucher ? appliedVoucher.discountAmount : 0;
-  const bankDiscount = paymentMethod === 'online' ? Math.round((subtotal - discount) * 0.5) : 0;
+  const bankDiscount = paymentMethod === 'online' ? Math.round((subtotal - discount) * 0.4) : 0;
   const deliveryFee = subtotal > 0 ? 0 : 0; // Free for first order promotion
   const total = Math.max(0, subtotal - discount - bankDiscount + deliveryFee + riderTip);
 
@@ -373,7 +387,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
               {bankDiscount > 0 && (
                 <div className="flex justify-between text-pink-600 font-black animate-pulse">
-                  <span className="flex items-center gap-1"><CreditCard className="w-3 h-3" /> Online Payment Discount (50%)</span>
+                  <span className="flex items-center gap-1"><span className="text-sm">💳</span> Online Payment Discount (40%)</span>
                   <span>- Rs. {bankDiscount}</span>
                 </div>
               )}
@@ -416,18 +430,37 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       : 'border-gray-200 bg-white text-gray-500'
                   }`}
                 >
-                  <CreditCard className="w-5 h-5" />
+                  <span className="text-xl">💳</span>
                   <span className="text-[10px] font-bold">Online Payment</span>
-                  <span className="absolute -top-2 -right-1 bg-pink-600 text-white text-[9px] px-1.5 py-0.5 rounded font-black shadow-sm">SAVE 50%</span>
+                  <span className="absolute -top-2 -right-1 bg-pink-600 text-white text-[9px] px-1.5 py-0.5 rounded font-black shadow-sm">SAVE 40%</span>
                 </button>
               </div>
             </div>
           </div>
         ) : (
           /* Empty Cart */
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-            <div className="w-20 h-20 rounded-full bg-pink-50 text-[#ff2b85] flex items-center justify-center mb-4">
-              <ShoppingBag className="w-10 h-10" />
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center overflow-y-auto">
+            {/* Limited Time Offer Banner with 30 min countdown & 40% discount animation */}
+            <div className="w-full bg-gradient-to-r from-pink-500 via-[#ff2b85] to-rose-600 rounded-2xl p-4 text-white shadow-lg mb-6 relative overflow-hidden animate-pulse">
+              <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
+              <div className="flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-black/20 py-1 px-3 rounded-full w-fit mx-auto mb-2">
+                <Clock className="w-3 h-3 animate-spin" /> Limited Time Offer
+              </div>
+              <div className="text-2xl font-black mb-1 tracking-tight flex items-center justify-center gap-2">
+                <span>40% OFF</span>
+                <span className="text-xs bg-white text-[#ff2b85] px-2 py-0.5 rounded-full font-extrabold uppercase animate-bounce">Web-wide</span>
+              </div>
+              <p className="text-[11px] text-pink-100 font-medium mb-3">
+                Order within the next 30 minutes to claim your exclusive discount!
+              </p>
+              <div className="bg-white/15 backdrop-blur-sm rounded-xl py-2 px-4 border border-white/20 flex items-center justify-center gap-2">
+                <span className="text-xs font-bold text-pink-100">Expires in:</span>
+                <span className="text-lg font-black font-mono tracking-wider">{formatTimer(emptyCartTimeLeft)}</span>
+              </div>
+            </div>
+
+            <div className="w-20 h-20 rounded-full bg-pink-50 text-[#ff2b85] flex items-center justify-center mb-4 shadow-inner">
+              <ShoppingBag className="w-10 h-10 animate-pulse" />
             </div>
             <h3 className="text-lg font-bold text-gray-900 mb-1">
               Your cart is empty
@@ -437,9 +470,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </p>
             <button
               onClick={onClose}
-              className="px-6 py-2.5 rounded-full bg-[#ff2b85] text-white text-xs font-bold shadow hover:bg-[#e02075] transition-all"
+              className="px-6 py-3 rounded-full bg-[#ff2b85] text-white text-xs font-extrabold shadow-md hover:shadow-lg hover:bg-[#e02075] transition-all transform active:scale-95"
             >
-              Start browsing
+              Start browsing deals
             </button>
           </div>
         )}
