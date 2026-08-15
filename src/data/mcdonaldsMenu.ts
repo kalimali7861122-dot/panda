@@ -1390,7 +1390,7 @@ export const MCDONALDS_MENU: MenuItem[] = [
 
 export const MCDONALDS_RESTAURANT: Restaurant = {
   id: 'vflw',
-  name: "McDonald's - F-9 Park",
+  name: "McDonald's",
   slug: 'mcdonalds-f9-park',
   image: 'https://images.deliveryhero.io/image/menu-import-gateway-prd/regions/AS/chains/mcd_pakistan/841782a7d5c6cb751f0e274f744ed36c.png?width=400&height=225',
   logo: 'https://images.deliveryhero.io/image/menu-import-gateway-prd/regions/AS/chains/mcd_pakistan/086ac899e628eba2abed97c55d336333.png',

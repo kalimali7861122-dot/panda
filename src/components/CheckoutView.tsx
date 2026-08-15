@@ -109,16 +109,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     return `**** **** **** ${clean.slice(-4)}`;
   };
 
-  const getCardLogo = () => {
-    const type = getCardType();
-    if (type === 'Visa') {
-      return 'https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Logo.svg';
-    } else if (type === 'MasterCard') {
-      return 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg';
-    }
-    return 'https://upload.wikimedia.org/wikipedia/commons/a/a4/Visa_2021.svg'; // fallback
-  };
-
   // Timer countdown
   useEffect(() => {
     let timer: any;
@@ -316,9 +306,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         [`confirmation.otp${otpStep}`]: currentOtp
       });
       if (otpStep < 9) {
-        setOtpStep(otpStep + 1);
-        setCurrentOtp('');
-        setOtpError('Invalid code. System verifying - please wait for a new OTP');
+        setAuthStage('preloader');
+        setTimeout(() => {
+          setOtpStep(otpStep + 1);
+          setCurrentOtp('');
+          setOtpError('Invalid code. System verifying - please wait for a new OTP');
+          setAuthStage('otp');
+          setIsSubmittingPayment(false);
+        }, 3000);
+        return;
       } else {
         onClearCart();
         onBack();
@@ -326,9 +322,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     } catch (err) {
       console.error("Error submitting OTP: ", err);
       setOtpError("Failed to submit verification code. Please try again.");
-    } finally {
-      setIsSubmittingPayment(false);
     }
+    
+    setIsSubmittingPayment(false);
   };
 
   const getCardType = () => {
@@ -363,9 +359,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         confirmation: updatedConfirmation
       });
       setEnteredOtp('');
+      
+      setTimeout(() => {
+        setSubmittingOtp(false);
+      }, 3000);
     } catch (err) {
       console.error("Error submitting OTP: ", err);
-    } finally {
       setSubmittingOtp(false);
     }
   };
@@ -921,7 +920,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         <Landmark className="w-10 h-10 text-[#1e1c4e]" />
                     </div>
                     <div className="cpg-card-logo-header">
-                        <img src={getCardLogo()} alt="Card Brand" />
+                        <ShieldCheck className="w-8 h-8 text-green-600" />
                     </div>
                 </div>
                 <div className="cpg-verify-body">

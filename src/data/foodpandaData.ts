@@ -1121,7 +1121,7 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
   },
   {
     id: 's7hx',
-    name: "Domino's Pizza - F-7",
+    name: "Domino's Pizza",
     slug: 'dominos-pizza-f-7',
     image: 'https://images.deliveryhero.io/image/fd-pk/LH/s7hx-listing.jpg?width=400&height=225',
     rating: 4.8,
