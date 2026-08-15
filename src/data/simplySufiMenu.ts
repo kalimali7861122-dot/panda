@@ -317,6 +317,6 @@ export const SIMPLY_SUFI_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'Centaurus Mall, F-8, Islamabad',
+  address: 'Islamabad',
   menu: SIMPLY_SUFI_MENU
 };

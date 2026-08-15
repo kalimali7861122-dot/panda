@@ -551,6 +551,6 @@ export const KFC_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'Centaurus Mall, F-8, Islamabad',
+  address: 'Islamabad',
   menu: KFC_MENU
 };

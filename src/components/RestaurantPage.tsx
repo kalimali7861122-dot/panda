@@ -166,7 +166,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
             <span className="text-gray-300">/</span>
             <span className="hover:text-gray-700 cursor-pointer" onClick={onBack}>{selectedCity}</span>
             <span className="text-gray-300">/</span>
-            <span className="hover:text-gray-700">{restaurant.cuisines[0] || 'Food'}</span>
+            <span className="hover:text-gray-700">{restaurant.cuisines?.[0] || 'Food'}</span>
             <span className="text-gray-300">/</span>
             <span className="font-bold text-gray-900 truncate max-w-[150px] sm:max-w-[250px]">{restaurant.name}</span>
           </div>
@@ -273,7 +273,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                 <div>
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="bg-white/20 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">
-                      {restaurant.cuisines.join(' • ')}
+                      {(restaurant.cuisines || []).join(' • ')}
                     </span>
                     {restaurant.inStorePrice && (
                       <span className="bg-emerald-500/90 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">

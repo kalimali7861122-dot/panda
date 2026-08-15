@@ -390,7 +390,7 @@ export const TIMMYS_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'F-7 Markaz, Islamabad',
+  address: 'Islamabad',
   city: 'Islamabad',
   menu: TIMMYS_MENU
 };

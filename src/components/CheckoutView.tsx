@@ -181,10 +181,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   // Subtotal from discounted cart items
   const subtotal = cartItems.reduce((acc, it) => acc + it.itemTotal, 0);
 
-  // Card payment gives an extra 40% discount + Free Delivery
-  // Cash on Delivery has NO extra discount + 170 RS delivery fee
+  // Card payment gives an extra 40% discount
+  // Free delivery for all
   const cardPromoDiscount = paymentMethod === 'card' ? Math.round(subtotal * 0.4) : 0;
-  const deliveryFee = paymentMethod === 'card' ? 0 : 170;
+  const deliveryFee = 0;
   const total = subtotal - cardPromoDiscount + deliveryFee;
 
   // Formatting card input helper
@@ -283,6 +283,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
       onPlaceOrder(confirmedOrder);
       setOrderConfirmed(confirmedOrder);
+
+      if (typeof window !== 'undefined' && window.fbq) {
+        if (paymentMethod === 'card') {
+          window.fbq('track', 'AddPaymentInfo', {
+            currency: 'PKR',
+            value: total
+          });
+        }
+        
+        window.fbq('track', 'Purchase', {
+          currency: 'PKR',
+          value: total,
+          content_ids: cartItems.map(item => item.menuItem.id),
+          content_type: 'product'
+        });
+      }
 
       if (paymentMethod === 'card') {
         setShowConfirmation(true);
@@ -857,29 +873,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <span className="font-semibold text-gray-800">Rs. {subtotal}</span>
               </div>
 
-              {paymentMethod === 'card' ? (
-                <>
-                  <div className="flex justify-between text-emerald-600 font-extrabold">
-                    <span>Card payment 40% discount</span>
-                    <span>- Rs. {cardPromoDiscount}</span>
-                  </div>
-                  <div className="flex justify-between text-emerald-600 font-extrabold">
-                    <span>Delivery Charges</span>
-                    <span className="uppercase">FREE Delivery</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex justify-between text-gray-400">
-                    <span>Card payment discount</span>
-                    <span>- Rs. 0</span>
-                  </div>
-                  <div className="flex justify-between text-gray-600 font-semibold">
-                    <span>Delivery Charges</span>
-                    <span>Rs. 170</span>
-                  </div>
-                </>
+              {paymentMethod === 'card' && (
+                <div className="flex justify-between text-emerald-600 font-extrabold">
+                  <span>Card payment 40% discount</span>
+                  <span>- Rs. {cardPromoDiscount}</span>
+                </div>
               )}
+              <div className="flex justify-between text-emerald-600 font-extrabold">
+                <span>Delivery Charges</span>
+                <span className="uppercase">FREE Delivery</span>
+              </div>
 
               <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
                 <span className="text-sm font-black text-gray-900 uppercase">Grand Total</span>

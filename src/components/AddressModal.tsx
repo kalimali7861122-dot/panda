@@ -21,7 +21,7 @@ export const AddressModal: React.FC<AddressModalProps> = ({
   const [searchInput, setSearchInput] = useState('');
   const [customInput, setCustomInput] = useState('');
   const [selectedCity, setSelectedCity] = useState(currentCity);
-  const [view, setView] = useState<'address' | 'city'>('address');
+  const [view, setView] = useState<'address' | 'city'>('city');
 
   if (!isOpen) return null;
 

@@ -174,7 +174,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
             <span>•</span>
             <span className="font-medium text-gray-700">{restaurant.priceRange}</span>
             <span>•</span>
-            <span className="truncate max-w-[140px]">{restaurant.cuisines.join(', ')}</span>
+            <span className="truncate max-w-[140px]">{(restaurant.cuisines || []).join(', ')}</span>
           </div>
 
           {/* Delivery Fee Row */}
@@ -187,11 +187,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
                 Rs.{restaurant.originalDeliveryFee}
               </span>
             )}
-            {restaurant.freeDeliveryFirstOrder ? (
-              <span className="text-[#ff2b85] font-semibold">Free for first order</span>
-            ) : (
-              <span>Rs.{restaurant.deliveryFee}</span>
-            )}
+            <span className="text-[#ff2b85] font-semibold">Free delivery</span>
           </div>
         </div>
 

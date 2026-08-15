@@ -84,3 +84,9 @@ export interface FilterState {
   sortBy: 'popular' | 'rating' | 'fastest' | 'price_low';
   serviceType: 'delivery' | 'pickup' | 'pandamart';
 }
+
+declare global {
+  interface Window {
+    fbq: (action: string, eventName: string, params?: Record<string, any>) => void;
+  }
+}

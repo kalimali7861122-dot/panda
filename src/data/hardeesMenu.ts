@@ -418,6 +418,6 @@ export const HARDEES_RESTAURANT: Restaurant = {
   isSuperRestaurant: true,
   inStorePrice: true,
   dealTag: 'Flat 50% OFF',
-  address: 'F-7 Jinnah Super Market, Islamabad',
+  address: 'Islamabad',
   menu: HARDEES_MENU
 };

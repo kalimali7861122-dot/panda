@@ -34,7 +34,7 @@ export const RestaurantGrid: React.FC<RestaurantGridProps> = ({
       if (userName && q === userName.toLowerCase() && q.length > 2) return true;
 
       const matchName = r.name.toLowerCase().includes(q);
-      const matchCuisine = r.cuisines.some(c => c.toLowerCase().includes(q));
+      const matchCuisine = (r.cuisines || []).some(c => c.toLowerCase().includes(q));
       const matchMenu = r.menu?.some(m => m.name.toLowerCase().includes(q) || m.description.toLowerCase().includes(q));
       if (!matchName && !matchCuisine && !matchMenu) return false;
     }
@@ -42,7 +42,7 @@ export const RestaurantGrid: React.FC<RestaurantGridProps> = ({
     // Cuisine filter
     if (filterState.selectedCuisine && filterState.selectedCuisine !== 'All') {
       const selected = filterState.selectedCuisine.toLowerCase();
-      const matchCuisine = r.cuisines.some(c => c.toLowerCase().includes(selected));
+      const matchCuisine = (r.cuisines || []).some(c => c.toLowerCase().includes(selected));
       if (!matchCuisine) return false;
     }
 
@@ -73,7 +73,7 @@ export const RestaurantGrid: React.FC<RestaurantGridProps> = ({
 
     // Fast delivery (<20 min)
     if (filterState.maxDeliveryTime) {
-      const mins = parseInt(r.deliveryTime.replace(/\D/g, '') || '30', 10);
+      const mins = parseInt((r.deliveryTime || '').replace(/\D/g, '') || '30', 10);
       if (mins > filterState.maxDeliveryTime) return false;
     }
 
@@ -83,20 +83,20 @@ export const RestaurantGrid: React.FC<RestaurantGridProps> = ({
   // Sorting logic
   const sorted = [...filtered].sort((a, b) => {
     if (filterState.sortBy === 'rating') {
-      return b.rating - a.rating;
+      return (b.rating || 0) - (a.rating || 0);
     }
     if (filterState.sortBy === 'fastest') {
-      const timeA = parseInt(a.deliveryTime.replace(/\D/g, '') || '99', 10);
-      const timeB = parseInt(b.deliveryTime.replace(/\D/g, '') || '99', 10);
+      const timeA = parseInt((a.deliveryTime || '').replace(/\D/g, '') || '99', 10);
+      const timeB = parseInt((b.deliveryTime || '').replace(/\D/g, '') || '99', 10);
       return timeA - timeB;
     }
     if (filterState.sortBy === 'price_low') {
-      const pMap = { '$': 1, '$$': 2, '$$$': 3 };
-      return pMap[a.priceRange] - pMap[b.priceRange];
+      const pMap: Record<string, number> = { '$': 1, '$$': 2, '$$$': 3 };
+      return (pMap[a.priceRange || '$'] || 1) - (pMap[b.priceRange || '$'] || 1);
     }
     // Default popular: Ads & high reviews first
-    const revA = parseInt(a.reviewCount.replace(/\D/g, '') || '0', 10);
-    const revB = parseInt(b.reviewCount.replace(/\D/g, '') || '0', 10);
+    const revA = parseInt((a.reviewCount || '').replace(/\D/g, '') || '0', 10);
+    const revB = parseInt((b.reviewCount || '').replace(/\D/g, '') || '0', 10);
     return revB - revA;
   });
 

@@ -1406,6 +1406,6 @@ export const MCDONALDS_RESTAURANT: Restaurant = {
   inStorePrice: true,
   dealTag: 'Azaadi Deals available',
   dealVoucher: 'MCDONALDS',
-  address: 'F-9 Park, Jinnah Avenue, Islamabad',
+  address: 'Islamabad',
   menu: MCDONALDS_MENU
 };

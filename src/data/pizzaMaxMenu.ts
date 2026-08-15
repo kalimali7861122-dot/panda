@@ -76,6 +76,6 @@ export const PIZZA_MAX_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'F-7 Markaz, Islamabad',
+  address: 'Islamabad',
   menu: PIZZA_MAX_MENU
 };

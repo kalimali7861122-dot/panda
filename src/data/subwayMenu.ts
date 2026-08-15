@@ -424,6 +424,6 @@ export const SUBWAY_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'Sector F-8, Islamabad',
+  address: 'Islamabad',
   menu: SUBWAY_MENU
 };

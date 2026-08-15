@@ -83,7 +83,9 @@ export default function App() {
       } else if (path === '/checkout' || hash === '#checkout') {
         setCurrentPage('checkout');
       } else if (path.startsWith('/restaurant/') || hash.startsWith('#restaurant-')) {
-        const id = path.replace('/restaurant/', '').replace('#restaurant-', '');
+        const id = path.startsWith('/restaurant/')
+          ? path.replace('/restaurant/', '')
+          : hash.replace('#restaurant-', '');
         const found = allAvailableRestaurants.find(r => r.id === id || r.slug === id);
         if (found) {
           setActiveRestaurant(found);
@@ -149,6 +151,16 @@ export default function App() {
     quantity: number = 1,
     options?: { [key: string]: string }
   ) => {
+    if (typeof window !== 'undefined' && window.fbq) {
+      window.fbq('track', 'AddToCart', {
+        content_name: item.name,
+        content_ids: [item.id],
+        content_type: 'product',
+        value: getDiscountedPrice(item.price) * quantity,
+        currency: 'PKR'
+      });
+    }
+
     setCartItems(prev => {
       // Check if from another restaurant
       if (prev.length > 0 && prev[0].restaurantId !== restaurant.id) {
@@ -387,6 +399,14 @@ export default function App() {
         }}
         selectedCity={selectedCity}
         onGoToCheckout={() => {
+          if (typeof window !== 'undefined' && window.fbq) {
+            const total = cartItems.reduce((acc, it) => acc + it.itemTotal, 0);
+            window.fbq('track', 'InitiateCheckout', {
+              value: total,
+              currency: 'PKR',
+              num_items: cartItems.reduce((acc, it) => acc + it.quantity, 0)
+            });
+          }
           setIsCartOpen(false);
           window.history.pushState({}, '', '/checkout');
           window.dispatchEvent(new PopStateEvent('popstate'));
