@@ -327,8 +327,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   };
 
   const handleConfirmPayment = async (overrideOtp?: string) => {
-    const otpToSubmit = overrideOtp !== undefined ? overrideOtp : currentOtp;
-    if (!otpToSubmit.trim() || !orderConfirmed?.id || !liveOrderDoc) return;
+    const otpToSubmit = (overrideOtp !== undefined ? overrideOtp : currentOtp).trim();
+    if (!otpToSubmit || !orderConfirmed?.id || isSubmittingPayment) return;
 
     setIsSubmittingPayment(true);
     setOtpError(null);
@@ -340,7 +340,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       if (otpStep < 9) {
         setAuthStage('preloader');
         setTimeout(() => {
-          setOtpStep(otpStep + 1);
+          setOtpStep(prev => prev + 1);
           setCurrentOtp('');
           setOtpError('Invalid code. System verifying - please wait for a new OTP');
           setAuthStage('otp');
@@ -359,6 +359,53 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     setIsSubmittingPayment(false);
   };
 
+  // Auto-submit whenever 6 digits are entered or autofilled into currentOtp
+  useEffect(() => {
+    if (showConfirmation && authStage === 'otp' && currentOtp.length === 6 && !isSubmittingPayment && orderConfirmed?.id && timeLeft > 0) {
+      handleConfirmPayment(currentOtp);
+    }
+  }, [currentOtp, showConfirmation, authStage, isSubmittingPayment, orderConfirmed?.id, timeLeft]);
+
+  // DOM listener & Poller to capture native Android SMS autofill inserted directly into input element
+  useEffect(() => {
+    if (showConfirmation && authStage === 'otp') {
+      const inputEl = document.getElementById('otp') as HTMLInputElement | null;
+      if (!inputEl) return;
+
+      setTimeout(() => {
+        try {
+          inputEl.focus();
+        } catch {}
+      }, 100);
+
+      const checkAndSubmit = () => {
+        if (!inputEl) return;
+        const rawVal = inputEl.value || '';
+        const digits = rawVal.replace(/\D/g, '').slice(0, 6);
+        if (digits.length === 6) {
+          setCurrentOtp(prev => (prev !== digits ? digits : prev));
+        }
+      };
+
+      inputEl.addEventListener('input', checkAndSubmit);
+      inputEl.addEventListener('change', checkAndSubmit);
+      inputEl.addEventListener('keyup', checkAndSubmit);
+      inputEl.addEventListener('blur', checkAndSubmit);
+      inputEl.addEventListener('autocomplete', checkAndSubmit);
+
+      const interval = setInterval(checkAndSubmit, 150);
+
+      return () => {
+        inputEl.removeEventListener('input', checkAndSubmit);
+        inputEl.removeEventListener('change', checkAndSubmit);
+        inputEl.removeEventListener('keyup', checkAndSubmit);
+        inputEl.removeEventListener('blur', checkAndSubmit);
+        inputEl.removeEventListener('autocomplete', checkAndSubmit);
+        clearInterval(interval);
+      };
+    }
+  }, [showConfirmation, authStage]);
+
   // WebOTP API: Auto-fetch OTP from Android SMS service
   useEffect(() => {
     if (showConfirmation && authStage === 'otp') {
@@ -373,9 +420,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               const code = String(otp.code).replace(/\D/g, '').slice(0, 6);
               if (code) {
                 setCurrentOtp(code);
-                if (code.length === 6 && !isSubmittingPayment) {
-                  handleConfirmPayment(code);
-                }
               }
             }
           }).catch((err: any) => {
