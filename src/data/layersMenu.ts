@@ -457,7 +457,7 @@ export const LAYERS_RESTAURANT: Restaurant = {
   id: 'layers',
   name: 'Layers',
   slug: 'layers',
-  image: 'https://images.deliveryhero.io/image/fd-pk/LH/v2le-hero.jpg',
+  image: 'https://images.deliveryhero.io/image/global-menu-service/FP_PK/vendor/rukt/product/8030947/2e7fc044-4a69-42ab-b8dd-80a648b0059e.jpg?width=800',
   logo: 'https://images.deliveryhero.io/image/fd-pk/LH/v2le-logo.jpg',
   rating: 4.8,
   reviewCount: '5000+',

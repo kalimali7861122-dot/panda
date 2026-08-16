@@ -405,35 +405,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
             </div>
 
-            {/* Payment Method Toggle */}
+            {/* Payment Method Display */}
             <div className="pt-3 border-t border-gray-100">
               <label className="block text-xs font-bold text-gray-700 mb-2">
                 Payment Method
               </label>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setPaymentMethod('cash')}
-                  className={`flex-1 p-3 rounded-xl border flex flex-col items-center gap-1 transition-all ${
-                    paymentMethod === 'cash'
-                      ? 'border-[#ff2b85] bg-pink-50 text-[#ff2b85] shadow-sm'
-                      : 'border-gray-200 bg-white text-gray-500'
-                  }`}
-                >
-                  <Wallet className="w-5 h-5" />
-                  <span className="text-[10px] font-bold">Cash on Delivery</span>
-                </button>
-                <button
-                  onClick={() => setPaymentMethod('online')}
-                  className={`flex-1 p-3 rounded-xl border flex flex-col items-center gap-1 transition-all relative ${
-                    paymentMethod === 'online'
-                      ? 'border-[#ff2b85] bg-pink-50 text-[#ff2b85] shadow-sm'
-                      : 'border-gray-200 bg-white text-gray-500'
-                  }`}
-                >
+              <div className="p-3 rounded-xl border border-[#ff2b85] bg-pink-50 text-[#ff2b85] flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-2.5">
                   <span className="text-xl">💳</span>
-                  <span className="text-[10px] font-bold">Online Payment</span>
-                  <span className="absolute -top-2 -right-1 bg-pink-600 text-white text-[9px] px-1.5 py-0.5 rounded font-black shadow-sm">SAVE 40%</span>
-                </button>
+                  <div>
+                    <h5 className="text-xs font-bold text-gray-900 leading-tight">Online Card Payment</h5>
+                    <p className="text-[10px] text-gray-500 font-medium">Debit & Credit cards accepted</p>
+                  </div>
+                </div>
+                <span className="bg-[#ff2b85] text-white text-[9px] px-2 py-0.5 rounded-full font-black shadow-sm">
+                  SAVE 40%
+                </span>
               </div>
             </div>
           </div>

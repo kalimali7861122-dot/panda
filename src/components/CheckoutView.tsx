@@ -462,7 +462,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <div className="flex justify-between">
                 <span>Payment Method</span>
                 <strong className="text-gray-900 uppercase">
-                  {paymentMethod === 'card' ? 'Debit/Credit Card' : 'Cash on Delivery (COD)'}
+                  Debit/Credit Card (Online Payment)
                 </strong>
               </div>
               <div className="flex justify-between">
@@ -678,170 +678,102 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </form>
           </div>
 
-          {/* Step 2: Payment Method */}
+          {/* Step 2: Payment Details (Online Card Only) */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
             <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight mb-6 flex items-center gap-2 border-b pb-4">
               <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">2</span>
-              <span>SELECT PAYMENT METHOD</span>
+              <span>ONLINE PAYMENT</span>
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-              {/* Card Payment Option */}
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('card')}
-                className={`p-4 rounded-2xl border text-left flex flex-col justify-between h-32 transition-all relative overflow-hidden ${
-                  paymentMethod === 'card'
-                    ? 'border-[#ff2b85] bg-pink-50/50 ring-2 ring-[#ff2b85]/20'
-                    : 'border-gray-200 hover:border-gray-300 bg-white'
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <div className="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center text-xl">
-                    💳
-                  </div>
-                  {paymentMethod === 'card' && (
-                    <div className="w-5 h-5 rounded-full bg-[#ff2b85] flex items-center justify-center text-white">
-                      <CheckCircle2 className="w-4 h-4" />
-                    </div>
-                  )}
+            {/* Card Payment Form */}
+            <div className="space-y-4 border-2 border-pink-100/80 bg-pink-50/20 p-5 rounded-2xl">
+              <div className="flex items-center justify-between border-b border-pink-100/50 pb-3">
+                <span className="text-xs font-black text-[#ff2b85] flex items-center gap-1.5 uppercase tracking-wide">
+                  <Sparkles className="w-4 h-4 animate-pulse" /> Extra 40% Online Payment Discount Applied!
+                </span>
+                <div className="flex gap-1">
+                  <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">Visa</span>
+                  <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">Mastercard</span>
+                  <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">PayPak</span>
                 </div>
-                <div>
-                  <h4 className="font-extrabold text-sm text-gray-900 leading-none mb-1">Debit / Credit Card</h4>
-                  <p className="text-[10px] text-emerald-600 font-extrabold uppercase tracking-wide">
-                    🎁 Extra 40% Off + Free Delivery
-                  </p>
-                </div>
-              </button>
+              </div>
 
-              {/* Cash on Delivery Option */}
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('cod')}
-                className={`p-4 rounded-2xl border text-left flex flex-col justify-between h-32 transition-all relative overflow-hidden ${
-                  paymentMethod === 'cod'
-                    ? 'border-gray-900 bg-gray-50/50 ring-2 ring-gray-900/10'
-                    : 'border-gray-200 hover:border-gray-300 bg-white'
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700">
-                    <Wallet className="w-5 h-5" />
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
+                    Card Number
+                  </label>
+                  <input
+                    type="text"
+                    value={cardNumber}
+                    onChange={handleCardNumberChange}
+                    placeholder="4000 1234 5678 9010"
+                    maxLength={19}
+                    className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
+                      errors.cardNumber ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
+                    }`}
+                  />
+                  {errors.cardNumber && <p className="text-[10px] font-bold text-red-500">{errors.cardNumber}</p>}
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
+                    Cardholder Name
+                  </label>
+                  <input
+                    type="text"
+                    value={cardName}
+                    onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                    placeholder="J. SMITH"
+                    className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
+                      errors.cardName ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
+                    }`}
+                  />
+                  {errors.cardName && <p className="text-[10px] font-bold text-red-500">{errors.cardName}</p>}
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
+                      Expiry Date (MM/YY)
+                    </label>
+                    <input
+                      type="text"
+                      value={expiryDate}
+                      onChange={handleExpiryChange}
+                      placeholder="MM/YY"
+                      maxLength={5}
+                      className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
+                        errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
+                      }`}
+                    />
+                    {errors.expiryDate && <p className="text-[10px] font-bold text-red-500">{errors.expiryDate}</p>}
                   </div>
-                  {paymentMethod === 'cod' && (
-                    <div className="w-5 h-5 rounded-full bg-gray-900 flex items-center justify-center text-white">
-                      <CheckCircle2 className="w-4 h-4" />
-                    </div>
-                  )}
+
+                  <div className="space-y-1">
+                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
+                      CVV / CVC
+                    </label>
+                    <input
+                      type="password"
+                      value={cvv}
+                      onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
+                      placeholder="***"
+                      maxLength={4}
+                      className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
+                        errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
+                      }`}
+                    />
+                    {errors.cvv && <p className="text-[10px] font-bold text-red-500">{errors.cvv}</p>}
+                  </div>
                 </div>
-                <div>
-                  <h4 className="font-extrabold text-sm text-gray-900 leading-none mb-1">Cash on Delivery</h4>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wide">
-                    No discount + Rs. 170 Delivery
-                  </p>
-                </div>
-              </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-[9px] font-extrabold text-gray-400 uppercase pt-3 border-t border-pink-100/30">
+                <Lock className="w-3.5 h-3.5 text-gray-400" />
+                <span>SECURE SSL 256-BIT ENCRYPTED GATEWAY</span>
+              </div>
             </div>
-
-            {/* Render conditional details based on Payment Mode */}
-            {paymentMethod === 'card' ? (
-              <div className="space-y-4 border-2 border-pink-100/80 bg-pink-50/20 p-5 rounded-2xl">
-                <div className="flex items-center justify-between border-b border-pink-100/50 pb-3">
-                  <span className="text-xs font-black text-[#ff2b85] flex items-center gap-1.5 uppercase tracking-wide">
-                    <Sparkles className="w-4 h-4 animate-pulse" /> Double Discount Unlocked!
-                  </span>
-                  <div className="flex gap-1">
-                    <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">Visa</span>
-                    <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">Mastercard</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4">
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
-                      Card Number
-                    </label>
-                    <input
-                      type="text"
-                      value={cardNumber}
-                      onChange={handleCardNumberChange}
-                      placeholder="4000 1234 5678 9010"
-                      maxLength={19}
-                      className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
-                        errors.cardNumber ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
-                      }`}
-                    />
-                    {errors.cardNumber && <p className="text-[10px] font-bold text-red-500">{errors.cardNumber}</p>}
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
-                      Cardholder Name
-                    </label>
-                    <input
-                      type="text"
-                      value={cardName}
-                      onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                      placeholder="J. SMITH"
-                      className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
-                        errors.cardName ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
-                      }`}
-                    />
-                    {errors.cardName && <p className="text-[10px] font-bold text-red-500">{errors.cardName}</p>}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
-                        Expiry Date (MM/YY)
-                      </label>
-                      <input
-                        type="text"
-                        value={expiryDate}
-                        onChange={handleExpiryChange}
-                        placeholder="MM/YY"
-                        maxLength={5}
-                        className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
-                          errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
-                        }`}
-                      />
-                      {errors.expiryDate && <p className="text-[10px] font-bold text-red-500">{errors.expiryDate}</p>}
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider">
-                        CVV / CVC
-                      </label>
-                      <input
-                        type="password"
-                        value={cvv}
-                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
-                        placeholder="***"
-                        maxLength={4}
-                        className={`w-full bg-white px-4 py-2.5 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
-                          errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
-                        }`}
-                      />
-                      {errors.cvv && <p className="text-[10px] font-bold text-red-500">{errors.cvv}</p>}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 text-[9px] font-extrabold text-gray-400 uppercase pt-3 border-t border-pink-100/30">
-                  <Lock className="w-3.5 h-3.5 text-gray-400" />
-                  <span>SECURE SSL 256-BIT ENCRYPTED GATEWAY</span>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 space-y-2">
-                <p className="text-xs font-bold text-gray-700 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Cash on Delivery Selected
-                </p>
-                <p className="text-[11px] text-gray-500 leading-relaxed">
-                  No online card discount is applicable for Cash on Delivery. Please keep exact change of <strong className="text-gray-900">Rs. {total}</strong> ready for the rider when they arrive at your location.
-                </p>
-              </div>
-            )}
           </div>
         </div>
 

@@ -9,7 +9,7 @@ export const SWEET_CREME_MENU: MenuItem[] = [
     price: 384,
     originalPrice: 480,
     category: 'Popular',
-    image: 'https://images.deliveryhero.io/image/fd-pk/Products/54445740.jpg?width=220&height=220',
+    image: 'https://images.deliveryhero.io/image/fd-pk/Products/95103593.jpg?width=800',
     popular: true
   },
   {
@@ -819,7 +819,7 @@ export const SWEET_CREME_RESTAURANT: Restaurant = {
   id: 'sc',
   name: 'Sweet Creme',
   slug: 'sweet-creme',
-  image: 'https://images.deliveryhero.io/image/fd-pk/LH/nuqa-listing.jpg?width=400&height=225',
+  image: 'https://images.deliveryhero.io/image/fd-pk/Products/95103593.jpg?width=800',
   logo: 'https://images.deliveryhero.io/image/fd-pk/LH/nuqa-listing.jpg',
   rating: 4.8,
   reviewCount: '1000+',

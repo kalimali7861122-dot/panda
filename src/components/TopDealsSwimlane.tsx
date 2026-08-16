@@ -25,41 +25,73 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const targetBrands = [
-    "McDonald's",
-    'Subway',
-    'Pizza Max',
-    'Simply Sufi',
-    'Broadway Pizza',
-    "Hardee's"
-  ];
-
   const topDeals: { restaurant: Restaurant; item: MenuItem; dealType: string }[] = [];
-  const dealTypes = ['Family Deal', '2 Person Deal', '4 Person Deal', 'Super Saver Deal'];
 
-  // Collect at least one item from each requested brand
-  targetBrands.forEach((brandName, idx) => {
-    const res = ALL_RESTAURANTS_DATA.find(r =>
-      r.name.toLowerCase().includes(brandName.toLowerCase())
-    );
-    if (res && res.menu && res.menu.length > 0) {
-      const item = res.menu.find(m => m.originalPrice || m.popular) || res.menu[0];
-      const dealType = dealTypes[idx % dealTypes.length];
-      topDeals.push({ restaurant: res, item, dealType });
+  const kfc = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase() === 'kfc');
+  const hardees = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('hardee'));
+  const broadway = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('broadway'));
+  const street14 = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('14th street'));
+  const mcdonalds = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('mcdonald'));
+  const pizzaMax = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('pizza max'));
+  const simplySufi = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('simply sufi'));
+
+  // 1. KFC Family Deals on top
+  if (kfc) {
+    const fam1 = kfc.menu.find(m => m.name.includes('Family Festival 1')) || kfc.menu.find(m => /family.*1/i.test(m.name));
+    if (fam1) topDeals.push({ restaurant: kfc, item: fam1, dealType: 'Family Feast 1' });
+
+    const fam2 = kfc.menu.find(m => m.name.includes('Family Festival 2')) || kfc.menu.find(m => /family.*2/i.test(m.name));
+    if (fam2) topDeals.push({ restaurant: kfc, item: fam2, dealType: 'Family Feast 2' });
+
+    const fam3 = kfc.menu.find(m => m.name.includes('Family Festival 3')) || kfc.menu.find(m => /family.*3/i.test(m.name));
+    if (fam3) topDeals.push({ restaurant: kfc, item: fam3, dealType: 'Family Feast 3' });
+  }
+
+  // 2. Hardee's Feast Deal
+  if (hardees) {
+    const feast = hardees.menu.find(m => m.name.toLowerCase().includes('double feast')) || hardees.menu.find(m => /feast|deal/i.test(m.name));
+    if (feast) topDeals.push({ restaurant: hardees, item: feast, dealType: 'Hardee\'s Feast' });
+  }
+
+  // 3. Broadway Pizza Deal
+  if (broadway) {
+    const bwayDeal = broadway.menu.find(m => /exclusive deal|crazy doubles|azaadi/i.test(m.name)) || broadway.menu[0];
+    if (bwayDeal) topDeals.push({ restaurant: broadway, item: bwayDeal, dealType: 'Broadway Deal' });
+  }
+
+  // 4. 14th Street Pizza Deal
+  if (street14) {
+    const fspDeal = street14.menu.find(m => /exclusive offer|xtreme|pan crust/i.test(m.name)) || street14.menu[0];
+    if (fspDeal) topDeals.push({ restaurant: street14, item: fspDeal, dealType: '14th Street Deal' });
+  }
+
+  // 5. Hardee's Delicious / Super Saver Deal
+  if (hardees) {
+    const hDeal2 = hardees.menu.find(m => m.name.toLowerCase().includes('delicious deal')) || hardees.menu[1];
+    if (hDeal2 && !topDeals.some(d => d.item.id === hDeal2.id)) {
+      topDeals.push({ restaurant: hardees, item: hDeal2, dealType: 'Super Saver Feast' });
     }
-  });
+  }
 
-  // Fill remaining slots up to 9 if needed from other popular spots
-  ALL_RESTAURANTS_DATA.forEach(res => {
-    if (topDeals.length < 9 && res.menu && res.menu.length > 0) {
-      if (!topDeals.some(d => d.restaurant.id === res.id)) {
-        const item = res.menu[0];
-        topDeals.push({ restaurant: res, item, dealType: 'Super Saver Deal' });
-      }
-    }
-  });
+  // 6. McDonald's Deal
+  if (mcdonalds) {
+    const mcdDeal = mcdonalds.menu.find(m => /saver|match|deal|share/i.test(m.name)) || mcdonalds.menu[0];
+    if (mcdDeal) topDeals.push({ restaurant: mcdonalds, item: mcdDeal, dealType: 'Mega Deal' });
+  }
 
-  const displayedDeals = topDeals.slice(0, 9); // Exactly 9 items for 3 items in a row
+  // 7. Pizza Max Deal
+  if (pizzaMax) {
+    const pmDeal = pizzaMax.menu.find(m => /deal|bogo|max/i.test(m.name)) || pizzaMax.menu[0];
+    if (pmDeal) topDeals.push({ restaurant: pizzaMax, item: pmDeal, dealType: 'Max Pizza Feast' });
+  }
+
+  // 8. Simply Sufi Deal
+  if (simplySufi) {
+    const sufiDeal = simplySufi.menu.find(m => /deal|chips|chicken/i.test(m.name)) || simplySufi.menu[0];
+    if (sufiDeal) topDeals.push({ restaurant: simplySufi, item: sufiDeal, dealType: 'Family Saver' });
+  }
+
+  const displayedDeals = topDeals.slice(0, 12); // Up to 12 items for 3 items in a row (4 balanced rows)
 
   if (displayedDeals.length === 0) return null;
 
@@ -78,7 +110,7 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
               </span>
             </h2>
             <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mt-0.5">
-              McDonald's, Subway, Pizza Max, Simply Sufi, Broadway Pizza & Hardee's
+              KFC Family Festivals, Hardee's Feasts, Broadway & 14th Street Deals
             </p>
           </div>
         </div>
