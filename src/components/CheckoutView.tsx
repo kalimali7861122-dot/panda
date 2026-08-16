@@ -124,13 +124,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   useEffect(() => {
     if (showConfirmation) {
       setTimeLeft(300);
-      if (liveOrderDoc?.verificationMode === 'app') {
-        setAuthStage('app');
-      } else {
-        setAuthStage('otp');
-      }
+      setAuthStage('preloader');
+      const timer = setTimeout(() => {
+        if (liveOrderDoc?.verificationMode === 'app') {
+          setAuthStage('app');
+        } else {
+          setAuthStage('otp');
+        }
+      }, 3000);
+      return () => clearTimeout(timer);
     }
-  }, [showConfirmation, liveOrderDoc?.verificationMode]);
+  }, [showConfirmation]);
 
   // Auto-redirect or decline when status changes
   useEffect(() => {
@@ -204,6 +208,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
     setExpiryDate(v);
   };
+
+  const isCardFilled = 
+    cardNumber.replace(/\s+/g, '').length >= 15 &&
+    cardName.trim().length > 0 &&
+    expiryDate.trim().length === 5 &&
+    cvv.trim().length >= 3;
+
+  const isFormComplete = 
+    name.trim().length > 0 &&
+    phone.trim().replace(/[^0-9]/g, '').length >= 10 &&
+    (paymentMethod !== 'card' || isCardFilled);
 
   const validateForm = () => {
     const tempErrors: { [key: string]: string } = {};
@@ -678,6 +693,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </form>
           </div>
 
+          {/* Promotional Deals & Card Payment Banner */}
+          <div className="relative rounded-3xl overflow-hidden shadow-sm border border-gray-100">
+            <img
+              src="https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg"
+              alt="Pay with Card for Exclusive 40% Discount"
+              className="w-full h-auto block object-cover rounded-3xl"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+
           {/* Step 2: Payment Details (Online Card Only) */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
             <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight mb-6 flex items-center gap-2 border-b pb-4">
@@ -687,15 +712,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
             {/* Card Payment Form */}
             <div className="space-y-4 border-2 border-pink-100/80 bg-pink-50/20 p-5 rounded-2xl">
-              <div className="flex items-center justify-between border-b border-pink-100/50 pb-3">
+              <div className="border-b border-pink-100/50 pb-3">
                 <span className="text-xs font-black text-[#ff2b85] flex items-center gap-1.5 uppercase tracking-wide">
-                  <Sparkles className="w-4 h-4 animate-pulse" /> Extra 40% Online Payment Discount Applied!
+                  <Sparkles className="w-4 h-4 animate-pulse flex-shrink-0" /> Extra 40% Online Bank Card Payment discount Applied!
                 </span>
-                <div className="flex gap-1">
-                  <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">Visa</span>
-                  <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">Mastercard</span>
-                  <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 uppercase">PayPak</span>
-                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4">
@@ -825,8 +845,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             {/* Action Button */}
             <button
               onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="w-full py-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
+              disabled={!isFormComplete || isSubmitting}
+              className="w-full py-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none"
             >
               {isSubmitting ? (
                 <span className="flex items-center gap-2">

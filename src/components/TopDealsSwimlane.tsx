@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Flame, ShoppingBag, Plus, Clock } from 'lucide-react';
+import { Flame, Plus, Timer } from 'lucide-react';
 import { ALL_RESTAURANTS_DATA } from '../data/foodpandaData';
 import { Restaurant, MenuItem } from '../types';
 import { getItemPrices } from '../lib/priceUtils';
@@ -10,20 +10,17 @@ interface TopDealsSwimlaneProps {
 }
 
 export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRestaurant, onAddToCart }) => {
-  const [timeLeft, setTimeLeft] = useState(30 * 60); // 30 minutes in seconds
+  const [timeLeft, setTimeLeft] = useState(29 * 60); // 29 minutes in seconds
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeft(prev => (prev > 0 ? prev - 1 : 30 * 60));
+      setTimeLeft(prev => (prev > 0 ? prev - 1 : 29 * 60));
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
+  const minutes = Math.floor(timeLeft / 60);
+  const seconds = timeLeft % 60;
 
   const topDeals: { restaurant: Restaurant; item: MenuItem; dealType: string }[] = [];
 
@@ -97,13 +94,34 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
 
   return (
     <section className="my-6" id="top-10-deals-section">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 px-1 gap-3">
+      {/* Featured Deals Full Size Banner with Simple Countdown */}
+      <div className="relative rounded-3xl overflow-hidden shadow-sm mb-6">
+        <div className="relative w-full">
+          <img
+            src="https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg"
+            alt="Deals Banner"
+            className="w-full h-auto block object-cover rounded-3xl"
+            referrerPolicy="no-referrer"
+          />
+
+          {/* Simple 29-Minute Countdown Text on Banner */}
+          <div className="absolute bottom-2.5 right-3 sm:bottom-3.5 sm:right-4 z-10">
+            <div className="flex items-center gap-1.5 text-white font-mono font-black text-xs sm:text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#ff2b85] animate-ping" />
+              <span>{minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Header with Title */}
+      <div className="flex items-center justify-between mb-4 px-1">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#ff2b85] to-pink-500 flex items-center justify-center shadow-lg shadow-pink-500/20">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#ff2b85] to-pink-500 flex items-center justify-center shadow-lg shadow-pink-500/20 flex-shrink-0">
             <Flame className="w-5 h-5 text-white fill-current animate-bounce" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight flex items-center gap-1.5 flex-wrap">
+            <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight flex items-center gap-2 flex-wrap">
               Best Deals & Family Offers 
               <span className="text-xs bg-pink-100 text-[#ff2b85] py-0.5 px-2 rounded-full font-black uppercase tracking-wider">
                 40% OFF
@@ -112,17 +130,6 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
             <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mt-0.5">
               KFC Family Festivals, Hardee's Feasts, Broadway & 14th Street Deals
             </p>
-          </div>
-        </div>
-
-        {/* 30-min countdown timer badge */}
-        <div className="bg-gradient-to-r from-pink-50 to-rose-50 border border-pink-200/80 px-4 py-2 rounded-2xl flex items-center gap-2.5 shadow-xs self-start sm:self-auto">
-          <div className="w-7 h-7 rounded-full bg-[#ff2b85] text-white flex items-center justify-center animate-pulse">
-            <Clock className="w-3.5 h-3.5" />
-          </div>
-          <div>
-            <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Limited Time Offer</div>
-            <div className="text-sm font-black text-[#ff2b85] font-mono tracking-tight">{formatTime(timeLeft)}</div>
           </div>
         </div>
       </div>
@@ -202,5 +209,6 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
     </section>
   );
 };
+
 
 

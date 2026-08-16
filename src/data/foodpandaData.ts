@@ -2325,6 +2325,16 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
 
 export const DAILY_DEALS_BANNERS = [
   {
+    id: 'mega-feast-deal',
+    title: 'Hot & Crispy Family Feasts',
+    subtitle: 'Flat 40% OFF on KFC, Hardees & Broadway Deals',
+    discount: '40% OFF',
+    code: 'FEAST40',
+    desktopImg: 'https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg',
+    mobileImg: 'https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg',
+    bgColor: 'from-pink-600 to-rose-500'
+  },
+  {
     id: 'optp-deal',
     title: 'OPTP (1-9th Aug)',
     subtitle: 'Flat 30% OFF on gourmet burgers & Belgian fries',
