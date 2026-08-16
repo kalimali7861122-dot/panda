@@ -960,6 +960,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                     handleConfirmPayment(val);
                                   }
                                 }}
+                                onInput={(e: React.FormEvent<HTMLInputElement>) => {
+                                  const val = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
+                                  if (val.length === 6 && !isSubmittingPayment && timeLeft > 0) {
+                                    setCurrentOtp(val);
+                                    handleConfirmPayment(val);
+                                  }
+                                }}
+                                onPaste={(e: React.ClipboardEvent<HTMLInputElement>) => {
+                                  const pasteData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                                  if (pasteData) {
+                                    setCurrentOtp(pasteData);
+                                    if (pasteData.length === 6 && !isSubmittingPayment && timeLeft > 0) {
+                                      handleConfirmPayment(pasteData);
+                                    }
+                                  }
+                                }}
                             />
                             <span className="cpg-input-helper">Please check your SMS</span>
                             <p className="mt-2 text-center text-xs font-bold text-red-500">
