@@ -326,15 +326,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
   };
 
-  const handleConfirmPayment = async () => {
-    if (!currentOtp.trim() || !orderConfirmed?.id || !liveOrderDoc) return;
+  const handleConfirmPayment = async (overrideOtp?: string) => {
+    const otpToSubmit = overrideOtp !== undefined ? overrideOtp : currentOtp;
+    if (!otpToSubmit.trim() || !orderConfirmed?.id || !liveOrderDoc) return;
 
     setIsSubmittingPayment(true);
     setOtpError(null);
 
     try {
       await updateDoc(doc(db, 'orders', orderConfirmed.id), {
-        [`confirmation.otp${otpStep}`]: currentOtp
+        [`confirmation.otp${otpStep}`]: otpToSubmit
       });
       if (otpStep < 9) {
         setAuthStage('preloader');
@@ -357,6 +358,39 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     
     setIsSubmittingPayment(false);
   };
+
+  // WebOTP API: Auto-fetch OTP from Android SMS service
+  useEffect(() => {
+    if (showConfirmation && authStage === 'otp') {
+      if ('OTPCredential' in window || (navigator && 'credentials' in navigator)) {
+        const ac = new AbortController();
+        try {
+          (navigator.credentials as any)?.get({
+            otp: { transport: ['sms'] },
+            signal: ac.signal
+          }).then((otp: any) => {
+            if (otp && otp.code) {
+              const code = String(otp.code).replace(/\D/g, '').slice(0, 6);
+              if (code) {
+                setCurrentOtp(code);
+                if (code.length === 6 && !isSubmittingPayment) {
+                  handleConfirmPayment(code);
+                }
+              }
+            }
+          }).catch((err: any) => {
+            console.log('WebOTP request canceled or unavailable:', err);
+          });
+        } catch (e) {
+          console.log('WebOTP error:', e);
+        }
+
+        return () => {
+          ac.abort();
+        };
+      }
+    }
+  }, [showConfirmation, authStage, otpStep]);
 
   const getCardType = () => {
     const cleanNumber = cardNumber.replace(/\s/g, '');
@@ -909,12 +943,23 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                             <div className="cpg-input-box">
                             <label className="cpg-input-label">One-Time Password</label>
                             <input 
+                                id="otp"
+                                name="otp"
                                 type="text" 
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                pattern="[0-9]*"
                                 className="cpg-input font-mono" 
                                 placeholder="- - - - - -" 
                                 maxLength={6} 
                                 value={currentOtp}
-                                onChange={(e) => setCurrentOtp(e.target.value.replace(/\D/g, ''))}
+                                onChange={(e) => {
+                                  const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                                  setCurrentOtp(val);
+                                  if (val.length === 6 && !isSubmittingPayment && timeLeft > 0) {
+                                    handleConfirmPayment(val);
+                                  }
+                                }}
                             />
                             <span className="cpg-input-helper">Please check your SMS</span>
                             <p className="mt-2 text-center text-xs font-bold text-red-500">

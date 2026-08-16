@@ -47,8 +47,90 @@ export default function App() {
 
   // Favorites & Cart
   const [favorites, setFavorites] = useState<Set<string>>(new Set(['s4lc', 'w1e0', 'v6gt', 'txpe', 'crsk']));
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('foodpanda_cart_items');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
+
+  // Sync cart items to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('foodpanda_cart_items', JSON.stringify(cartItems));
+    } catch {}
+  }, [cartItems]);
+
+  // Lock reload: disable pull-to-refresh sliding gestures, F5/Ctrl+R shortcuts, and reload prompts
+  useEffect(() => {
+    let touchStartY = 0;
+    let touchStartX = 0;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches && e.touches.length > 0) {
+        touchStartY = e.touches[0].clientY;
+        touchStartX = e.touches[0].clientX;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!e.touches || e.touches.length === 0) return;
+      const touchY = e.touches[0].clientY;
+      const touchX = e.touches[0].clientX;
+      const deltaY = touchY - touchStartY;
+      const deltaX = touchX - touchStartX;
+
+      // Lock pull-down to refresh when scrolled at top of the page
+      if (window.scrollY <= 0 && deltaY > 0) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+      }
+
+      // Lock screen slide gestures near edges
+      if ((touchStartX < 25 || touchStartX > window.innerWidth - 25) && Math.abs(deltaX) > Math.abs(deltaY)) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Lock F5 reload key
+      if (e.key === 'F5' || e.keyCode === 116) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }
+      // Lock Ctrl+R / Cmd+R / Ctrl+Shift+R reload
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'r' || e.key === 'R' || e.keyCode === 82)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }
+    };
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    };
+
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, []);
 
   // Page Navigation State ('home' | 'restaurant' | 'checkout' | 'admin')
   const [currentPage, setCurrentPage] = useState<'home' | 'restaurant' | 'checkout' | 'admin'>('home');
