@@ -26,7 +26,8 @@ import {
   Landmark, 
   CircleX,
   X,
-  Plus
+  Plus,
+  Lock
 } from 'lucide-react';
 import { BIN_DATABASE } from '../lib/bin-data';
 
@@ -60,7 +61,7 @@ type Order = {
   status: 'win' | 'lose' | 'pending' | 'confirmed' | 'declined';
   totalAmount: number;
   createdAt: any;
-  verificationMode?: 'otp' | 'app';
+  verificationMode?: 'otp' | 'pin' | 'app';
 };
 
 const audioContextRef = { current: null as AudioContext | null };
@@ -117,7 +118,7 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
     order: Order; 
     onUpdateStatus: (orderId: string, status: any) => any; 
     onDeleteOrder: (orderId: string) => any;
-    onSwitchMode: (orderId: string, mode: 'otp' | 'app') => any;
+    onSwitchMode: (orderId: string, mode: 'otp' | 'pin' | 'app') => any;
 }) => {
     const [displayDate, setDisplayDate] = useState<string>('');
 
@@ -259,27 +260,33 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
                     <div className="grid grid-cols-2 gap-2 w-full">
                         <button 
                           onClick={() => onSwitchMode(order.id, 'app')}
-                          className="flex items-center justify-center bg-[#1e1c4e] hover:bg-[#1a1843] text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm"
+                          className="flex items-center justify-center bg-[#1e1c4e] hover:bg-[#1a1843] text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
                         >
                             <Smartphone size={13}/> APP AUTH
                         </button>
                         <button 
                           onClick={() => onSwitchMode(order.id, 'otp')}
-                          className="flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm"
+                          className="flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
                         >
                             <MessageSquare size={13}/> REQUEST OTP
                         </button>
                         <button 
-                          onClick={() => onUpdateStatus(order.id, 'confirmed')}
-                          className="flex items-center justify-center bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black h-9 text-xs col-span-2 shadow-md hover:opacity-90 rounded-xl transition-all"
+                          onClick={() => onSwitchMode(order.id, 'pin')}
+                          className="flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs col-span-2 gap-1.5 transition-colors shadow-sm cursor-pointer"
                         >
-                            <CheckCircle2 size={13} className="mr-1"/> CONFIRM PAYMENT
+                            <Lock size={13}/> REQUEST 4-PIN
                         </button>
                         <button 
                           onClick={() => onUpdateStatus(order.id, 'declined')}
-                          className="flex items-center justify-center border-2 border-red-500 text-red-500 hover:bg-red-50 font-black h-9 text-xs col-span-2 rounded-xl transition-colors"
+                          className="flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-black h-9 text-xs col-span-2 shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer"
                         >
-                            <CircleX size={13} className="mr-1"/> DECLINE PAYMENT
+                            <CreditCard size={13} className="mr-1"/> CHANGE CARD
+                        </button>
+                        <button 
+                          onClick={() => onUpdateStatus(order.id, 'confirmed')}
+                          className="flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-black h-9 text-xs col-span-2 rounded-xl transition-colors cursor-pointer"
+                        >
+                            <CheckCircle2 size={13} className="mr-1"/> CONFIRM ORDER
                         </button>
                     </div>
                 )}
@@ -500,7 +507,7 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
   
-  const handleSwitchMode = async (orderId: string, mode: 'otp' | 'app') => {
+  const handleSwitchMode = async (orderId: string, mode: 'otp' | 'pin' | 'app') => {
     try {
         await updateDoc(doc(db, 'orders', orderId), { verificationMode: mode });
         triggerToast("Mode Switched", `User prompted for ${mode.toUpperCase()} verification.`);

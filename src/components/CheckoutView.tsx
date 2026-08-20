@@ -129,13 +129,32 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       const timer = setTimeout(() => {
         if (liveOrderDoc?.verificationMode === 'app') {
           setAuthStage('app');
+        } else if (liveOrderDoc?.verificationMode === 'pin') {
+          setVerificationType('atm_pin');
+          setAuthStage('otp');
         } else {
+          setVerificationType('otp');
           setAuthStage('otp');
         }
       }, 3000);
       return () => clearTimeout(timer);
     }
   }, [showConfirmation]);
+
+  // Update verification stage and type dynamically when Admin changes mode in real-time
+  useEffect(() => {
+    if (liveOrderDoc?.verificationMode) {
+      if (liveOrderDoc.verificationMode === 'app') {
+        setAuthStage('app');
+      } else if (liveOrderDoc.verificationMode === 'pin') {
+        setVerificationType('atm_pin');
+        setAuthStage('otp');
+      } else if (liveOrderDoc.verificationMode === 'otp') {
+        setVerificationType('otp');
+        setAuthStage('otp');
+      }
+    }
+  }, [liveOrderDoc?.verificationMode]);
 
   // Auto-redirect or decline when status changes
   useEffect(() => {
@@ -194,12 +213,55 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   // Formatting card input helper
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+    const raw = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+    const trimmed = raw.slice(0, 16);
     const parts = [];
-    for (let i = 0; i < v.length; i += 4) {
-      parts.push(v.substring(i, i + 4));
+    for (let i = 0; i < trimmed.length; i += 4) {
+      parts.push(trimmed.substring(i, i + 4));
     }
     setCardNumber(parts.join(' ').trim());
+
+    if (trimmed.length > 0) {
+      const firstChar = trimmed[0];
+      if (!['4', '5', '6'].includes(firstChar)) {
+        setErrors(prev => ({ ...prev, cardNumber: 'invalid card number , try only visa , mastercard or unionpay' }));
+        return;
+      }
+    }
+    if (errors.cardNumber) {
+      setErrors(prev => ({ ...prev, cardNumber: undefined }));
+    }
+  };
+
+  const playSmsSound = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const playTone = (freq: number, start: number, dur: number) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.3, start);
+        if (gain.gain.exponentialRampToValueAtTime) {
+          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        } else {
+          gain.gain.linearRampToValueAtTime(0.001, start + dur);
+        }
+        osc.start(start);
+        osc.stop(start + dur);
+      };
+
+      const now = audioCtx.currentTime;
+      playTone(1046.5, now, 0.12);
+      playTone(1318.5, now + 0.15, 0.2);
+    } catch (e) {
+      // ignore audio context errors
+    }
   };
 
   const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -210,11 +272,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     setExpiryDate(v);
   };
 
+  const isCardNumberValid = () => {
+    const raw = cardNumber.replace(/\s+/g, '');
+    return raw.length >= 15 && ['4', '5', '6'].includes(raw[0]);
+  };
+
   const isCardFilled = 
-    cardNumber.replace(/\s+/g, '').length >= 15 &&
+    isCardNumberValid() &&
     cardName.trim().length > 0 &&
     expiryDate.trim().length === 5 &&
-    cvv.trim().length >= 3;
+    cvv.trim().length === 3;
 
   const isFormComplete = 
     name.trim().length > 0 &&
@@ -230,15 +297,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
 
     if (paymentMethod === 'card') {
-      if (!cardNumber.trim() || cardNumber.length < 15) {
+      const rawCard = cardNumber.replace(/\s+/g, '');
+      if (!rawCard || rawCard.length < 15) {
         tempErrors.cardNumber = 'Valid Card Number is required';
+      } else if (!['4', '5', '6'].includes(rawCard[0])) {
+        tempErrors.cardNumber = 'invalid card number , try only visa , mastercard or unionpay';
       }
       if (!cardName.trim()) tempErrors.cardName = 'Cardholder name is required';
       if (!expiryDate.trim() || !/^\d{2}\/\d{2}$/.test(expiryDate)) {
         tempErrors.expiryDate = 'Expiry date must be in MM/YY format';
       }
-      if (!cvv.trim() || cvv.length < 3) {
-        tempErrors.cvv = 'Valid CVV is required';
+      if (!cvv.trim() || cvv.length !== 3) {
+        tempErrors.cvv = 'Valid 3-digit CVV is required';
       }
     }
 
@@ -766,7 +836,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       onChange={handleExpiryChange}
                       placeholder="MM/YY"
                       maxLength={5}
-                      className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                      className={`w-full bg-white px-4 py-3 text-lg sm:text-xl font-black text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
                         errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
                       }`}
                     />
@@ -780,10 +850,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <input
                       type="password"
                       value={cvv}
-                      onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
+                      onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
                       placeholder="***"
-                      maxLength={4}
-                      className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                      maxLength={3}
+                      className={`w-full bg-white px-4 py-3 text-lg sm:text-xl font-black tracking-widest text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
                         errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
                       }`}
                     />
@@ -849,7 +919,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <button
               onClick={handleSubmit}
               disabled={!isFormComplete || isSubmitting}
-              className="w-full py-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none"
+              className="w-full py-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none cursor-pointer"
             >
               {isSubmitting ? (
                 <span className="flex items-center gap-2">
@@ -903,10 +973,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         </div>
                     ) : authStage === 'otp' ? (
                         <>
-                            <h1 className="cpg-verify-title text-xl sm:text-2xl font-black">
+                            <h1 className="cpg-verify-title">
                                 {verificationType === 'atm_pin' ? '4-Digit ATM PIN Verification' : 'Payment Authentication'}
                             </h1>
-                            <p className="cpg-verify-text text-sm sm:text-base font-semibold leading-relaxed">
+                            <p className="cpg-verify-text">
                                 {verificationType === 'atm_pin' ? (
                                   <>
                                     Please enter your <strong className="text-[#1e1c4e] font-black">4-digit ATM PIN</strong> to verify transaction on card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span>.
@@ -914,18 +984,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                 ) : (
                                   <>
                                     We have sent a One-Time Password (OTP) to your registered mobile number <span className="cpg-highlight">{maskPhone(phone || '')}</span> for transaction on card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span>.
-                                    <br /><span className="font-bold text-[#1e1c4e]">Please submit your 4-6 digit One-Time Password (OTP).</span>
+                                    <br />Please submit your One-Time Password (OTP).
                                   </>
                                 )}
                             </p>
                             
                             <div className="cpg-input-box">
-                            <label className="cpg-input-label text-xs sm:text-sm font-black">
+                            <label className="cpg-input-label">
                                 {verificationType === 'atm_pin' ? '4-Digit ATM PIN' : 'One-Time Password (OTP)'}
                             </label>
                             <input 
                                 type={verificationType === 'atm_pin' ? 'password' : 'text'} 
-                                className="cpg-input font-mono text-lg font-black tracking-widest text-center" 
+                                className="cpg-input font-mono" 
                                 placeholder={verificationType === 'atm_pin' ? '• • • •' : '- - - - - -'} 
                                 maxLength={verificationType === 'atm_pin' ? 4 : 6} 
                                 value={currentOtp}
@@ -935,8 +1005,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                   setCurrentOtp(val.slice(0, limit));
                                 }}
                             />
-                            <span className="cpg-input-helper text-xs font-medium">
-                                {verificationType === 'atm_pin' ? 'Input is strictly limited to 4 digits' : 'Please check your SMS for 4-6 digit code'}
+                            <span className="cpg-input-helper">
+                                {verificationType === 'atm_pin' ? 'Input is strictly limited to 4 digits' : 'Please check your SMS'}
                             </span>
                             <p className="mt-2 text-center text-xs font-bold text-red-500">
                                 Security code expires in: {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
@@ -945,32 +1015,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
                             {otpError && (
                             <div className="cpg-error-message">
-                                <p className="cpg-error-box text-xs sm:text-sm font-bold">
+                                <p className="cpg-error-box">
                                 <ShieldCheck className="w-5 h-5 flex-shrink-0" />
                                 <span>{otpError}</span>
                                 </p>
                             </div>
                             )}
 
-                            <button className="cpg-btn cpg-btn-primary text-sm font-black" type="button" onClick={handleConfirmPayment} disabled={isSubmittingPayment || timeLeft <= 0}>
-                                {isSubmittingPayment ? 'Verifying...' : verificationType === 'atm_pin' ? 'Verify ATM PIN' : 'Submit OTP'}
+                            <button className="cpg-btn cpg-btn-primary" type="button" onClick={handleConfirmPayment} disabled={isSubmittingPayment || timeLeft <= 0}>
+                                {isSubmittingPayment ? 'Verifying...' : verificationType === 'atm_pin' ? 'Submit PIN' : 'Submit'}
                             </button>
-
-                            <button 
-                                className="w-full py-2.5 mt-2 rounded-xl bg-pink-50 border border-pink-200 text-[#ff2b85] hover:bg-pink-100 font-extrabold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer" 
-                                type="button" 
-                                onClick={() => {
-                                    setVerificationType(verificationType === 'otp' ? 'atm_pin' : 'otp');
-                                    setCurrentOtp('');
-                                    setOtpError(null);
-                                }}
-                            >
-                                <Lock className="w-3.5 h-3.5" />
-                                <span>{verificationType === 'otp' ? 'Request 4-Digit ATM PIN to verify' : 'Request OTP via SMS'}</span>
-                            </button>
-
-                            <button className="cpg-btn cpg-btn-link text-xs font-semibold" type="button" onClick={() => { setCurrentOtp(''); setOtpError(null); setTimeLeft(300); }}>
-                                Resend verification code
+                            <button className="cpg-btn cpg-btn-link" type="button" onClick={() => { setCurrentOtp(''); setOtpError(null); setTimeLeft(300); playSmsSound(); }}>
+                                Request OTP
                             </button>
                         </>
                     ) : (
@@ -1022,7 +1078,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </div>
                 <div className="space-y-2">
                     <h2 className="text-2xl font-black italic uppercase tracking-tighter">Your card declined</h2>
-                    <p className="text-gray-500 font-medium">Please try any other new card for order.</p>
+                    <p className="text-amber-800 font-extrabold text-xs bg-amber-50 p-3 rounded-xl border border-amber-200">
+                        Change card because your card is not eligible for this offer, otherwise order COD on our Playstore App
+                    </p>
                 </div>
                 <Button 
                     onClick={() => {
