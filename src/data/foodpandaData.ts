@@ -2145,7 +2145,7 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
     id: 'b18z',
     name: 'Kruncheese',
     slug: 'kruncheese-islamabad',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/b18z-listing.jpg?width=400&height=225',
+    image: 'https://images.deliveryhero.io/image/fd-pk/Products/73763599.jpg?width=400&height=225',
     rating: 4.8,
     reviewCount: '500+',
     deliveryTime: 'From 15 min',
@@ -2157,7 +2157,57 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
     dealTag: 'Rs.320 off Rs.320',
     address: 'Islamabad',
     menu: [
-      { id: 'kc-1', name: 'Kruncheese Loaded Cheese Burger', description: 'Crispy fried chicken drenched in molten cheddar cheese sauce.', price: 790, category: 'Burgers', popular: true },
+      {
+        id: 'kc-reshmi-seekh-kabab',
+        name: 'Chicken Reshmi Seekh Kabab',
+        description: 'Tender chicken seekh kababs marinated with reshmi cream and fresh herbs.',
+        price: 135,
+        originalPrice: 150,
+        category: 'Popular',
+        popular: true,
+        image: 'https://images.deliveryhero.io/image/fd-pk/Products/73763599.jpg?width=220&height=220'
+      },
+      {
+        id: 'kc-tikka-boti',
+        name: 'Tikka Boti',
+        description: 'Charcoal grilled spicy chicken boneless boti skewers.',
+        price: 180,
+        originalPrice: 200,
+        category: 'Popular',
+        popular: true,
+        image: 'https://images.deliveryhero.io/image/fd-pk/Products/73763601.jpg?width=220&height=220'
+      },
+      {
+        id: 'kc-chicken-breast-piece',
+        name: 'Chicken Breast Piece',
+        description: 'Succulent and spicy roasted chicken breast piece.',
+        price: 450,
+        originalPrice: 500,
+        category: 'Popular',
+        popular: true,
+        image: 'https://images.deliveryhero.io/image/fd-pk/products/73763606.jpg?width=220&height=220'
+      },
+      {
+        id: 'kc-chicken-leg-piece',
+        name: 'Chicken Leg Piece',
+        description: 'Tender juicy barbecued chicken leg piece.',
+        price: 405,
+        originalPrice: 450,
+        category: 'Popular',
+        popular: true,
+        image: 'https://images.deliveryhero.io/image/fd-pk/Products/73763605.jpg?width=220&height=220'
+      },
+      {
+        id: 'kc-beef-kabab',
+        name: 'Beef Kabab',
+        description: 'Spiced minced beef grilled seekh kababs.',
+        price: 135,
+        originalPrice: 150,
+        category: 'Popular',
+        popular: true,
+        image: 'https://images.deliveryhero.io/image/fd-pk/Products/73763600.jpg?width=220&height=220'
+      },
+      { id: 'kc-1', name: 'Kruncheese Loaded Cheese Burger', description: 'Crispy fried chicken drenched in molten cheddar cheese sauce.', price: 790, category: 'Burgers' },
       { id: 'kc-2', name: 'Crispy Fried Chicken Strips (5 Pcs)', description: 'Golden crunchy strips served with honey mustard dip.', price: 540, category: 'Fried Chicken' }
     ]
   },
@@ -2367,16 +2417,26 @@ export const DAILY_DEALS_BANNERS = [
 ];
 
 export const PAKISTAN_CITIES = [
-  'Islamabad',
-  'Lahore',
   'Karachi',
-  'Rawalpindi',
+  'Lahore',
   'Faisalabad',
-  'Multan',
+  'Rawalpindi',
+  'Gujranwala',
   'Peshawar',
+  'Multan',
+  'Hyderabad',
+  'Islamabad',
   'Quetta',
+  'Bahawalpur',
+  'Sargodha',
   'Sialkot',
-  'Gujranwala'
+  'Sukkur',
+  'Larkana',
+  'Rahim Yar Khan',
+  'Sheikhupura',
+  'Jhang',
+  'Dera Ghazi Khan',
+  'Gujrat'
 ];
 
 export const ISLAMABAD_ADDRESSES = [

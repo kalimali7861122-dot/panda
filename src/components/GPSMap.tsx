@@ -17,7 +17,17 @@ const CITY_COORDINATES: { [key: string]: { lat: number; lng: number } } = {
   'Peshawar': { lat: 34.0151, lng: 71.5249 },
   'Quetta': { lat: 30.1798, lng: 66.9750 },
   'Sialkot': { lat: 32.4945, lng: 74.5229 },
-  'Gujranwala': { lat: 32.1877, lng: 74.1945 }
+  'Gujranwala': { lat: 32.1877, lng: 74.1945 },
+  'Hyderabad': { lat: 25.3960, lng: 68.3578 },
+  'Bahawalpur': { lat: 29.3956, lng: 71.6833 },
+  'Sargodha': { lat: 32.0740, lng: 72.6861 },
+  'Sukkur': { lat: 27.7052, lng: 68.8574 },
+  'Larkana': { lat: 27.5589, lng: 68.2099 },
+  'Rahim Yar Khan': { lat: 28.4211, lng: 70.2989 },
+  'Sheikhupura': { lat: 31.7131, lng: 73.9783 },
+  'Jhang': { lat: 31.2691, lng: 72.3164 },
+  'Dera Ghazi Khan': { lat: 30.0489, lng: 70.6403 },
+  'Gujrat': { lat: 32.5736, lng: 74.0789 }
 };
 
 interface SearchSuggestion {

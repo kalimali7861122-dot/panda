@@ -22,8 +22,14 @@ export const AddressModal: React.FC<AddressModalProps> = ({
   const [customInput, setCustomInput] = useState('');
   const [selectedCity, setSelectedCity] = useState(currentCity);
   const [view, setView] = useState<'address' | 'city'>('city');
+  const [citySearch, setCitySearch] = useState('');
+  const [customCity, setCustomCity] = useState('');
 
   if (!isOpen) return null;
+
+  const filteredCities = PAKISTAN_CITIES.filter(city =>
+    city.toLowerCase().includes(citySearch.toLowerCase())
+  );
 
   const filteredAddresses = ISLAMABAD_ADDRESSES.map(addr => {
     // Replace "Islamabad" with the currently selected city for display and selection
@@ -75,8 +81,19 @@ export const AddressModal: React.FC<AddressModalProps> = ({
 
         {view === 'city' ? (
           <div className="p-4 sm:p-5 space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              {PAKISTAN_CITIES.map(city => (
+            <div className="relative">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+              <input
+                type="text"
+                value={citySearch}
+                onChange={(e) => setCitySearch(e.target.value)}
+                placeholder="Search your city..."
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#ff2b85]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 max-h-[40vh] overflow-y-auto pr-1 custom-scrollbar">
+              {filteredCities.map(city => (
                 <button
                   key={city}
                   onClick={() => handleCitySelect(city)}
@@ -90,6 +107,31 @@ export const AddressModal: React.FC<AddressModalProps> = ({
                   {selectedCity === city && <Check className="w-4 h-4" />}
                 </button>
               ))}
+            </div>
+
+            {/* Custom City Input at last */}
+            <div className="pt-2 border-t border-gray-100">
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Can't find your city?</p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customCity}
+                  onChange={(e) => setCustomCity(e.target.value)}
+                  placeholder="Type city name..."
+                  className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:border-[#ff2b85]"
+                />
+                <button
+                  onClick={() => {
+                    if (customCity.trim()) {
+                      handleCitySelect(customCity.trim());
+                    }
+                  }}
+                  disabled={!customCity.trim()}
+                  className="px-4 py-2.5 rounded-xl bg-[#ff2b85] hover:bg-[#e02075] text-white font-bold text-sm transition-all disabled:opacity-50"
+                >
+                  Go
+                </button>
+              </div>
             </div>
           </div>
         ) : (

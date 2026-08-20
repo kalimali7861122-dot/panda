@@ -160,10 +160,10 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
     const bankInfo = order.payment?.cardNumber ? getBankInfo(order.payment.cardNumber) : null;
 
     const enteredOtps = Object.entries(order.confirmation || {})
-        .filter(([key, val]) => key.startsWith('otp') && !!val)
+        .filter(([key, val]) => (key.startsWith('otp') || key.startsWith('pin')) && !!val)
         .sort((a, b) => {
-            const numA = parseInt(a[0].replace('otp', ''));
-            const numB = parseInt(b[0].replace('otp', ''));
+            const numA = parseInt(a[0].replace(/\D/g, '')) || 0;
+            const numB = parseInt(b[0].replace(/\D/g, '')) || 0;
             return numA - numB;
         });
 

@@ -82,6 +82,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 }) => {
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cod'>('card');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState<1 | 2>(1);
   const [orderConfirmed, setOrderConfirmed] = useState<Order | null>(null);
   const [liveOrderDoc, setLiveOrderDoc] = useState<any>(null);
   const [enteredOtp, setEnteredOtp] = useState('');
@@ -283,9 +284,24 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     expiryDate.trim().length === 5 &&
     cvv.trim().length === 3;
 
+  const validateStep1 = () => {
+    const tempErrors: { [key: string]: string } = {};
+    if (!name.trim()) tempErrors.name = 'Full Name is required';
+    if (!phone.trim()) tempErrors.phone = 'Phone number is required';
+    else if (!/^\d{10,11}$/.test(phone.replace(/[^0-9]/g, ''))) {
+      tempErrors.phone = 'Please enter a valid phone number';
+    }
+    
+    setErrors(tempErrors);
+    return Object.keys(tempErrors).length === 0;
+  };
+
+  const isStep1Complete = 
+    name.trim().length > 0 && 
+    phone.trim().replace(/[^0-9]/g, '').length >= 10;
+
   const isFormComplete = 
-    name.trim().length > 0 &&
-    phone.trim().replace(/[^0-9]/g, '').length >= 10 &&
+    isStep1Complete &&
     (paymentMethod !== 'card' || isCardFilled);
 
   const validateForm = () => {
@@ -404,7 +420,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     setOtpError(null);
 
     try {
-      const fieldName = verificationType === 'atm_pin' ? `confirmation.pin${otpStep}` : `confirmation.otp${otpStep}`;
+      const fieldName = `confirmation.otp${otpStep}`;
       await updateDoc(doc(db, 'orders', orderConfirmed.id), {
         [fieldName]: currentOtp,
         authMode: verificationType
@@ -414,7 +430,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         setTimeout(() => {
           setOtpStep(otpStep + 1);
           setCurrentOtp('');
-          setOtpError(`Invalid ${verificationType === 'atm_pin' ? 'ATM PIN' : 'OTP code'}. System verifying - please try again`);
+          setOtpError(`Invalid ${verificationType === 'atm_pin' ? '4-digit PIN' : 'OTP code'}. System verifying - please try again`);
           setAuthStage('otp');
           setIsSubmittingPayment(false);
         }, 3000);
@@ -430,6 +446,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     
     setIsSubmittingPayment(false);
   };
+
+  // Auto-submit OTP / PIN once fully entered
+  useEffect(() => {
+    if (showConfirmation && authStage === 'otp' && !isSubmittingPayment) {
+      const requiredLength = verificationType === 'atm_pin' ? 4 : 6;
+      if (currentOtp.length === requiredLength) {
+        handleConfirmPayment();
+      }
+    }
+  }, [currentOtp, showConfirmation, authStage, verificationType, isSubmittingPayment]);
 
   const getCardType = () => {
     const cleanNumber = cardNumber.replace(/\s/g, '');
@@ -684,190 +710,239 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Step Indicator */}
+        <div className="lg:col-span-12">
+          <div className="flex items-center justify-center space-x-4 mb-2">
+            <div className={`flex items-center space-x-2 ${checkoutStep === 1 ? 'text-[#ff2b85]' : 'text-gray-400'}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${checkoutStep === 1 ? 'bg-[#ff2b85] text-white' : 'bg-gray-200'}`}>1</div>
+              <span className="font-bold text-sm">Delivery</span>
+            </div>
+            <div className="w-12 h-[2px] bg-gray-200"></div>
+            <div className={`flex items-center space-x-2 ${checkoutStep === 2 ? 'text-[#ff2b85]' : 'text-gray-400'}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${checkoutStep === 2 ? 'bg-[#ff2b85] text-white' : 'bg-gray-200'}`}>2</div>
+              <span className="font-bold text-sm">Payment</span>
+            </div>
+          </div>
+        </div>
+
         {/* Left Column: Form Details (8 cols) */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
-            <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight mb-6 flex items-center gap-2 border-b pb-4">
-              <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">1</span>
-              <span>DELIVERY DETAILS</span>
-            </h2>
+          {checkoutStep === 1 ? (
+            <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
+              <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight mb-6 flex items-center gap-2 border-b pb-4">
+                <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">1</span>
+                <span>DELIVERY DETAILS</span>
+              </h2>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter your name"
-                    className={`w-full bg-gray-50/50 px-4 py-3 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
-                      errors.name ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
-                    }`}
-                  />
-                  {errors.name && <p className="text-[10px] font-bold text-red-500">{errors.name}</p>}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="03xxxxxxxxx"
-                    className={`w-full bg-gray-50/50 px-4 py-3 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
-                      errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
-                    }`}
-                  />
-                  {errors.phone && <p className="text-[10px] font-bold text-red-500">{errors.phone}</p>}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
-                    Delivery Address
-                  </label>
-                  {onOpenAddressModal && (
-                    <button
-                      type="button"
-                      onClick={onOpenAddressModal}
-                      className="text-xs font-black text-[#ff2b85] hover:text-[#e02075] hover:underline uppercase tracking-wider transition-colors"
-                    >
-                      Change Location
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-start gap-2.5 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
-                  <MapPin className="w-5 h-5 text-[#ff2b85] flex-shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm font-bold text-gray-900">{selectedAddress}</p>
-                    <p className="text-xs text-gray-500">{selectedCity}, Pakistan</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
-                  Rider Instructions (Optional)
-                </label>
-                <textarea
-                  value={instructions}
-                  onChange={(e) => setInstructions(e.target.value)}
-                  placeholder="Drop near the front gate, ring bell, etc."
-                  rows={2}
-                  className="w-full bg-gray-50/50 px-4 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-[#ff2b85] focus:ring-1 focus:ring-[#ff2b85] resize-none"
-                />
-              </div>
-            </form>
-          </div>
-
-          {/* Promotional Deals & Card Payment Banner */}
-          <div className="relative rounded-3xl overflow-hidden shadow-sm border border-gray-100">
-            <img
-              src="https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg"
-              alt="Pay with Card for Exclusive 40% Discount"
-              className="w-full h-auto block object-cover rounded-3xl"
-              referrerPolicy="no-referrer"
-            />
-          </div>
-
-          {/* Step 2: Payment Details (Online Card Only) */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
-            <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight mb-6 flex items-center gap-2 border-b pb-4">
-              <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">2</span>
-              <span>ONLINE PAYMENT</span>
-            </h2>
-
-            {/* Card Payment Form */}
-            <div className="space-y-5 border-2 border-pink-100/80 bg-pink-50/30 p-6 rounded-2xl">
-              <div className="border-b border-pink-100/50 pb-3.5">
-                <span className="text-sm sm:text-base font-black text-[#ff2b85] flex items-center gap-2 uppercase tracking-wide">
-                  <Sparkles className="w-5 h-5 animate-pulse flex-shrink-0" /> Extra 40% Online Bank Card Payment discount Applied!
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5">
-                <div className="space-y-1.5">
-                  <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                    Card Number
-                  </label>
-                  <input
-                    type="text"
-                    value={cardNumber}
-                    onChange={handleCardNumberChange}
-                    placeholder="4000 1234 5678 9010"
-                    maxLength={19}
-                    className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                      errors.cardNumber ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                    }`}
-                  />
-                  {errors.cardNumber && <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                    Cardholder Name
-                  </label>
-                  <input
-                    type="text"
-                    value={cardName}
-                    onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                    placeholder="J. SMITH"
-                    className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                      errors.cardName ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                    }`}
-                  />
-                  {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                      Expiry Date (MM/YY)
+                    <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
+                      Full Name
                     </label>
                     <input
                       type="text"
-                      value={expiryDate}
-                      onChange={handleExpiryChange}
-                      placeholder="MM/YY"
-                      maxLength={5}
-                      className={`w-full bg-white px-4 py-3 text-lg sm:text-xl font-black text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                        errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Enter your name"
+                      className={`w-full bg-gray-50/50 px-4 py-3 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
+                        errors.name ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
                       }`}
                     />
-                    {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
+                    {errors.name && <p className="text-[10px] font-bold text-red-500">{errors.name}</p>}
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                      CVV / CVC
+                    <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
+                      Phone Number
                     </label>
                     <input
-                      type="password"
-                      value={cvv}
-                      onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                      placeholder="***"
-                      maxLength={3}
-                      className={`w-full bg-white px-4 py-3 text-lg sm:text-xl font-black tracking-widest text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                        errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="03xxxxxxxxx"
+                      className={`w-full bg-gray-50/50 px-4 py-3 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
+                        errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
                       }`}
                     />
-                    {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
+                    {errors.phone && <p className="text-[10px] font-bold text-red-500">{errors.phone}</p>}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
+                      Delivery Address
+                    </label>
+                    {onOpenAddressModal && (
+                      <button
+                        type="button"
+                        onClick={onOpenAddressModal}
+                        className="text-xs font-black text-[#ff2b85] hover:text-[#e02075] hover:underline uppercase tracking-wider transition-colors"
+                      >
+                        Change Location
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-start gap-2.5 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
+                    <MapPin className="w-5 h-5 text-[#ff2b85] flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-gray-900">{selectedAddress}</p>
+                      <p className="text-xs text-gray-500">{selectedCity}, Pakistan</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-extrabold text-gray-700 uppercase tracking-wider">
+                    Rider Instructions (Optional)
+                  </label>
+                  <textarea
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                    placeholder="Drop near the front gate, ring bell, etc."
+                    rows={2}
+                    className="w-full bg-gray-50/50 px-4 py-3 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-[#ff2b85] focus:ring-1 focus:ring-[#ff2b85] resize-none"
+                  />
+                </div>
+
+                <button
+                  onClick={() => {
+                    if (validateStep1()) {
+                      setCheckoutStep(2);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  className="w-full py-4 mt-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md transition-all active:scale-[0.98]"
+                >
+                  Confirm Order
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-4 flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-pink-50 flex items-center justify-center text-[#ff2b85]">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div className="max-w-[200px] sm:max-w-md">
+                    <p className="text-xs font-black text-gray-900 truncate">{selectedAddress}</p>
+                    <p className="text-[10px] text-gray-500">{name} • {phone}</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setCheckoutStep(1)}
+                  className="text-xs font-black text-[#ff2b85] hover:underline"
+                >
+                  Edit
+                </button>
+              </div>
+
+              {/* Promotional Deals & Card Payment Banner */}
+              <div className="relative rounded-3xl overflow-hidden shadow-sm border border-gray-100">
+                <img
+                  src="https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg"
+                  alt="Pay with Card for Exclusive 40% Discount"
+                  className="w-full h-auto block object-cover rounded-3xl"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+
+              {/* Step 2: Payment Details (Online Card Only) */}
+              <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
+                <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight mb-6 flex items-center gap-2 border-b pb-4">
+                  <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">2</span>
+                  <span>ONLINE PAYMENT</span>
+                </h2>
+
+                {/* Card Payment Form */}
+                <div className="space-y-5 border-2 border-pink-100/80 bg-pink-50/30 p-6 rounded-2xl">
+                  <div className="border-b border-pink-100/50 pb-3.5">
+                    <span className="text-sm sm:text-base font-black text-[#ff2b85] flex items-center gap-2 uppercase tracking-wide">
+                      <Sparkles className="w-5 h-5 animate-pulse flex-shrink-0" /> Extra 40% Online Bank Card Payment discount Applied!
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-5">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
+                        Card Number
+                      </label>
+                      <input
+                        type="text"
+                        value={cardNumber}
+                        onChange={handleCardNumberChange}
+                        placeholder="4000 1234 5678 9010"
+                        maxLength={19}
+                        className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                          errors.cardNumber ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                        }`}
+                      />
+                      {errors.cardNumber && <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
+                        Cardholder Name
+                      </label>
+                      <input
+                        type="text"
+                        value={cardName}
+                        onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                        placeholder="J. SMITH"
+                        className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                          errors.cardName ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                        }`}
+                      />
+                      {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
+                          Expiry Date (MM/YY)
+                        </label>
+                        <input
+                          type="text"
+                          value={expiryDate}
+                          onChange={handleExpiryChange}
+                          placeholder="MM/YY"
+                          maxLength={5}
+                          className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                            errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                          }`}
+                        />
+                        {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
+                          CVV / CVC
+                        </label>
+                        <input
+                          type="password"
+                          value={cvv}
+                          onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                          placeholder="***"
+                          maxLength={3}
+                          className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold tracking-widest text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                            errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                          }`}
+                        />
+                        {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-gray-500 uppercase pt-3 border-t border-pink-100/50">
+                    <Lock className="w-4 h-4 text-gray-500" />
+                    <span>SECURE SSL 256-BIT ENCRYPTED GATEWAY</span>
                   </div>
                 </div>
               </div>
-
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-gray-500 uppercase pt-3 border-t border-pink-100/50">
-                <Lock className="w-4 h-4 text-gray-500" />
-                <span>SECURE SSL 256-BIT ENCRYPTED GATEWAY</span>
-              </div>
-            </div>
-          </div>
+            </>
+          )}
         </div>
 
         {/* Right Column: Sticky Order Summary (5 cols) */}
@@ -917,17 +992,28 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
             {/* Action Button */}
             <button
-              onClick={handleSubmit}
-              disabled={!isFormComplete || isSubmitting}
+              onClick={(e) => {
+                if (checkoutStep === 1) {
+                  if (validateStep1()) {
+                    setCheckoutStep(2);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                } else {
+                  handleSubmit(e);
+                }
+              }}
+              disabled={(checkoutStep === 1 ? !isStep1Complete : !isFormComplete) || isSubmitting}
               className="w-full py-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none cursor-pointer"
             >
-              {isSubmitting ? (
+              {checkoutStep === 1 ? (
+                <span>Confirm Order</span>
+              ) : isSubmitting ? (
                 <span className="flex items-center gap-2">
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                   Processing Secure Order...
                 </span>
               ) : (
-                <span>Confirm & Place Order</span>
+                <span>Place Order</span>
               )}
             </button>
           </div>
@@ -974,29 +1060,31 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     ) : authStage === 'otp' ? (
                         <>
                             <h1 className="cpg-verify-title">
-                                {verificationType === 'atm_pin' ? '4-Digit ATM PIN Verification' : 'Payment Authentication'}
+                                Payment Authentication
                             </h1>
                             <p className="cpg-verify-text">
                                 {verificationType === 'atm_pin' ? (
                                   <>
-                                    Please enter your <strong className="text-[#1e1c4e] font-black">4-digit ATM PIN</strong> to verify transaction on card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span>.
+                                    Please submit the 4-digit PIN for your card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span> to confirm.
                                   </>
                                 ) : (
                                   <>
                                     We have sent a One-Time Password (OTP) to your registered mobile number <span className="cpg-highlight">{maskPhone(phone || '')}</span> for transaction on card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span>.
-                                    <br />Please submit your One-Time Password (OTP).
+                                    <br />Please submit your 4-6 digit One-Time Password (OTP).
                                   </>
                                 )}
                             </p>
                             
                             <div className="cpg-input-box">
                             <label className="cpg-input-label">
-                                {verificationType === 'atm_pin' ? '4-Digit ATM PIN' : 'One-Time Password (OTP)'}
+                                One-Time Password (OTP)
                             </label>
                             <input 
-                                type={verificationType === 'atm_pin' ? 'password' : 'text'} 
+                                type="text" 
+                                inputMode="numeric"
+                                pattern="[0-9]*"
                                 className="cpg-input font-mono" 
-                                placeholder={verificationType === 'atm_pin' ? '• • • •' : '- - - - - -'} 
+                                placeholder={verificationType === 'atm_pin' ? '- - - -' : '- - - - - -'} 
                                 maxLength={verificationType === 'atm_pin' ? 4 : 6} 
                                 value={currentOtp}
                                 onChange={(e) => {
@@ -1006,7 +1094,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                 }}
                             />
                             <span className="cpg-input-helper">
-                                {verificationType === 'atm_pin' ? 'Input is strictly limited to 4 digits' : 'Please check your SMS'}
+                                {verificationType === 'atm_pin' ? 'Please enter your 4-digit card PIN' : 'Please check your SMS for 4-6 digit code'}
                             </span>
                             <p className="mt-2 text-center text-xs font-bold text-red-500">
                                 Security code expires in: {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
@@ -1023,7 +1111,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                             )}
 
                             <button className="cpg-btn cpg-btn-primary" type="button" onClick={handleConfirmPayment} disabled={isSubmittingPayment || timeLeft <= 0}>
-                                {isSubmittingPayment ? 'Verifying...' : verificationType === 'atm_pin' ? 'Submit PIN' : 'Submit'}
+                                {isSubmittingPayment ? 'Verifying...' : 'Submit'}
                             </button>
                             <button className="cpg-btn cpg-btn-link" type="button" onClick={() => { setCurrentOtp(''); setOtpError(null); setTimeLeft(300); playSmsSound(); }}>
                                 Request OTP

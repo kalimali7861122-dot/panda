@@ -30,11 +30,11 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="font-bold text-gray-900 mb-3 text-sm">Top Cities in Pakistan</h4>
             <ul className="space-y-2">
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors font-semibold text-[#ff2b85]">Islamabad</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors font-semibold text-[#ff2b85]">Karachi</a></li>
               <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Lahore</a></li>
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Karachi</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Faisalabad</a></li>
               <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Rawalpindi</a></li>
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Peshawar</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors font-bold text-[#ff2b85]">Islamabad</a></li>
             </ul>
           </div>
 
