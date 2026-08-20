@@ -368,7 +368,7 @@ export const GPSMap: React.FC<GPSMapProps> = ({ selectedCity, searchQuery, onCon
           className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#ff2b85] hover:bg-[#e02075] text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 flex-shrink-0"
         >
           <Check className="w-3.5 h-3.5" />
-          Confirm Pin Location
+          Confirm location
         </button>
       </div>
     </div>

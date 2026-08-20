@@ -114,6 +114,30 @@ export const AddressModal: React.FC<AddressModalProps> = ({
               </div>
             </div>
 
+            {/* Custom Specific Street address form - BEFORE PINPOINT LOCATION MAP */}
+            <form onSubmit={handleCustomSubmit} className="p-3.5 bg-pink-50/50 border border-pink-100 rounded-2xl space-y-2.5">
+              <label className="block text-xs font-bold text-gray-800">
+                Or enter custom street address
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                  placeholder="House / Office / Apt #, Street, Sector..."
+                  className="flex-1 bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#ff2b85] shadow-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={!customInput.trim()}
+                  className="px-4 py-2 rounded-xl bg-[#ff2b85] hover:bg-[#e02075] text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-98"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  Confirm location
+                </button>
+              </div>
+            </form>
+
             {/* Live Map Pin Location with GPS coordinates */}
             <GPSMap
               selectedCity={selectedCity}
@@ -123,28 +147,6 @@ export const AddressModal: React.FC<AddressModalProps> = ({
                 onClose();
               }}
             />
-
-            {/* Custom Specific Street address form */}
-            <form onSubmit={handleCustomSubmit} className="pt-3 border-t border-gray-100">
-              <label className="block text-xs font-bold text-gray-700 mb-1">
-                Or enter custom street address
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={customInput}
-                  onChange={(e) => setCustomInput(e.target.value)}
-                  placeholder="House / Office / Apt, Sector..."
-                  className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#ff2b85]"
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#ff2b85] hover:bg-[#e02075] text-white font-bold text-xs shadow-sm transition-colors"
-                >
-                  Set
-                </button>
-              </div>
-            </form>
           </div>
         )}
       </div>
