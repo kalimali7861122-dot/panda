@@ -17,9 +17,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onLogout
 }) => {
   const [isSignUp, setIsSignUp] = useState(false);
-  const [name, setName] = useState('Arman Habshi');
-  const [email, setEmail] = useState('armanhabshi23@gmail.com');
-  const [password, setPassword] = useState('••••••••');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   if (!isOpen) return null;
 
