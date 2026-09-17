@@ -490,14 +490,14 @@ const OrderCard = ({
                                 type="button"
                                 onClick={() => handleToggleCardLabel('BLOCK')}
                                 disabled={isTogglingCard}
-                                className={`h-7 px-1 rounded-md text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer transition-all border ${
+                                className={`h-7 px-1 rounded-md text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer transition-all border shadow-xs ${
                                   activeCardNote === 'BLOCK'
-                                    ? 'bg-red-600 text-white border-red-700 shadow-xs ring-1 ring-red-400'
-                                    : 'bg-white text-red-700 border-red-200 hover:bg-red-50'
+                                    ? 'bg-red-600 text-white border-red-700 ring-2 ring-red-400/80 shadow-sm'
+                                    : 'bg-red-50/70 text-red-700 border-red-200 hover:bg-red-100/80 active:scale-95'
                                 }`}
-                                title="Mark card as BLOCK for all repeat orders"
+                                title="Block card: User cannot place orders with this 16-digit card"
                               >
-                                <Ban size={10} className="shrink-0" />
+                                <Ban size={10} className={`shrink-0 ${activeCardNote === 'BLOCK' ? 'animate-pulse' : ''}`} />
                                 <span>Block</span>
                               </button>
 
@@ -844,12 +844,17 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         await setDoc(doc(db, 'card_notes', card16), {
           note: cleanWord,
           card: card16,
+          blocked: cleanWord === 'BLOCK',
           updatedAt: serverTimestamp()
         }, { merge: true });
-        triggerToast("Card Note Saved", `Repeat orders for card ••${last4} will display "${cleanWord}"`);
+        if (cleanWord === 'BLOCK') {
+          triggerToast("Card Blocked", `Users cannot place orders with card ••${last4}`);
+        } else {
+          triggerToast("Card Tag Saved", `Repeat orders for card ••${last4} will display "${cleanWord}"`);
+        }
       } else {
         await deleteDoc(doc(db, 'card_notes', card16));
-        triggerToast("Card Note Removed", `Cleared note for card ••${last4}`);
+        triggerToast("Card Tag Removed", `Cleared tag for card ••${last4}`);
       }
     } catch (err) {
       console.warn("Firestore card note update:", err);

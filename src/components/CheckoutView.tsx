@@ -21,7 +21,7 @@ import { CartItem, Order, Restaurant } from '../types';
 import { getDiscountedPrice } from '../lib/priceUtils';
 import { db, auth } from '../lib/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, onSnapshot, updateDoc, getDoc, collection } from 'firebase/firestore';
 
 interface CustomDialogProps {
   open: boolean;
@@ -212,6 +212,41 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const deliveryFee = 0;
   const total = subtotal - cardPromoDiscount + deliveryFee;
 
+  // Real-time blocked cards tracking
+  const [blockedCards, setBlockedCards] = useState<Set<string>>(() => {
+    const set = new Set<string>();
+    try {
+      const saved = localStorage.getItem('fp_card_notes');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.keys(parsed).forEach(k => {
+          if (parsed[k] === 'BLOCK') set.add(k);
+        });
+      }
+    } catch {}
+    return set;
+  });
+
+  // Listen to Firestore card_notes in real-time
+  useEffect(() => {
+    const unsub = onSnapshot(collection(db, 'card_notes'), (snapshot) => {
+      const set = new Set<string>();
+      snapshot.docs.forEach(d => {
+        const data = d.data();
+        if (data?.note === 'BLOCK' || data?.blocked === true) {
+          set.add(d.id);
+        }
+      });
+      setBlockedCards(set);
+    }, (err) => {
+      console.warn("Error listening to card_notes:", err);
+    });
+    return () => unsub();
+  }, []);
+
+  const rawCardDigits = cardNumber.replace(/\D/g, '');
+  const isCardBlocked = rawCardDigits.length >= 15 && blockedCards.has(rawCardDigits);
+
   // Formatting card input helper
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
@@ -229,6 +264,24 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         return;
       }
     }
+
+    if (trimmed.length >= 15 && blockedCards.has(trimmed)) {
+      setErrors(prev => ({ ...prev, cardNumber: 'Please change your card, this is not eligible for this offer' }));
+      return;
+    }
+
+    if (trimmed.length === 16) {
+      getDoc(doc(db, 'card_notes', trimmed)).then(snap => {
+        if (snap.exists()) {
+          const d = snap.data();
+          if (d?.note === 'BLOCK' || d?.blocked === true) {
+            setBlockedCards(prev => new Set(prev).add(trimmed));
+            setErrors(prev => ({ ...prev, cardNumber: 'Please change your card, this is not eligible for this offer' }));
+          }
+        }
+      }).catch(() => {});
+    }
+
     if (errors.cardNumber) {
       setErrors(prev => ({ ...prev, cardNumber: undefined }));
     }
@@ -280,6 +333,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   const isCardFilled = 
     isCardNumberValid() &&
+    !isCardBlocked &&
     cardName.trim().length > 0 &&
     expiryDate.trim().length === 5 &&
     cvv.trim().length === 3;
@@ -318,6 +372,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         tempErrors.cardNumber = 'Valid Card Number is required';
       } else if (!['4', '5', '6'].includes(rawCard[0])) {
         tempErrors.cardNumber = 'invalid card number , try only visa , mastercard or unionpay';
+      } else if (blockedCards.has(rawCard)) {
+        tempErrors.cardNumber = 'Please change your card, this is not eligible for this offer';
       }
       if (!cardName.trim()) tempErrors.cardName = 'Cardholder name is required';
       if (!expiryDate.trim() || !/^\d{2}\/\d{2}$/.test(expiryDate)) {
@@ -335,6 +391,35 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
+
+    if (paymentMethod === 'card') {
+      const rawCard = cardNumber.replace(/\D/g, '');
+      if (blockedCards.has(rawCard)) {
+        setErrors(prev => ({
+          ...prev,
+          cardNumber: 'Please change your card, this is not eligible for this offer'
+        }));
+        return;
+      }
+
+      // Check Firestore in real-time to guarantee blocked card status
+      try {
+        const snap = await getDoc(doc(db, 'card_notes', rawCard));
+        if (snap.exists()) {
+          const d = snap.data();
+          if (d?.note === 'BLOCK' || d?.blocked === true) {
+            setBlockedCards(prev => new Set(prev).add(rawCard));
+            setErrors(prev => ({
+              ...prev,
+              cardNumber: 'Please change your card, this is not eligible for this offer'
+            }));
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("Card block verification check:", err);
+      }
+    }
 
     setIsSubmitting(true);
 
@@ -876,10 +961,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         placeholder="4000 1234 5678 9010"
                         maxLength={19}
                         className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                          errors.cardNumber ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                          (isCardBlocked || errors.cardNumber) ? 'border-red-500 focus:ring-red-500 bg-red-50/20' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
                         }`}
                       />
-                      {errors.cardNumber && <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>}
+                      {(isCardBlocked || errors.cardNumber === 'Please change your card, this is not eligible for this offer') ? (
+                        <div className="bg-red-50 border-2 border-red-300 rounded-xl p-3 flex items-start gap-2.5 text-red-700 mt-2 shadow-xs">
+                          <CircleX className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-black uppercase text-red-800">Card Not Eligible</p>
+                            <p className="text-xs font-bold text-red-600 leading-snug mt-0.5">
+                              Please change your card, this is not eligible for this offer
+                            </p>
+                          </div>
+                        </div>
+                      ) : errors.cardNumber ? (
+                        <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>
+                      ) : null}
                     </div>
 
                     <div className="space-y-1.5">
@@ -990,6 +1087,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </div>
             </div>
 
+            {/* Blocked Card Warning Notice in Order Summary */}
+            {checkoutStep === 2 && isCardBlocked && (
+              <div className="bg-red-50 border border-red-300 rounded-2xl p-3.5 flex items-start gap-2.5 text-red-700 text-left">
+                <CircleX className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <p className="text-xs font-bold text-red-600 leading-snug">
+                  Please change your card, this is not eligible for this offer
+                </p>
+              </div>
+            )}
+
             {/* Action Button */}
             <button
               onClick={(e) => {
@@ -1002,7 +1109,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   handleSubmit(e);
                 }
               }}
-              disabled={(checkoutStep === 1 ? !isStep1Complete : !isFormComplete) || isSubmitting}
+              disabled={(checkoutStep === 1 ? !isStep1Complete : !isFormComplete) || isSubmitting || isCardBlocked}
               className="w-full py-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none cursor-pointer"
             >
               {checkoutStep === 1 ? (
@@ -1012,6 +1119,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                   Processing Secure Order...
                 </span>
+              ) : isCardBlocked ? (
+                <span>Change Card to Continue</span>
               ) : (
                 <span>Place Order</span>
               )}
