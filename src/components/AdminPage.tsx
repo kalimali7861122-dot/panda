@@ -10,6 +10,9 @@ import {
   deleteDoc, 
   limit, 
   startAfter, 
+  getDocs,
+  setDoc,
+  serverTimestamp,
   QueryDocumentSnapshot,
   DocumentData
 } from 'firebase/firestore';
@@ -27,7 +30,14 @@ import {
   CircleX,
   X,
   Plus,
-  Lock
+  Lock,
+  Search,
+  Tag,
+  Edit3,
+  Check,
+  Ban,
+  Wallet,
+  Banknote
 } from 'lucide-react';
 import { BIN_DATABASE } from '../lib/bin-data';
 
@@ -113,14 +123,64 @@ const SimpleAlertDialog: React.FC<AlertDialogProps> = ({ trigger, title, descrip
   );
 };
 
-const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: { 
+const OrderCard = ({ 
+    order, 
+    onUpdateStatus, 
+    onDeleteOrder, 
+    onSwitchMode, 
+    searchQuery,
+    binNotes,
+    cardNotes,
+    onSaveBinNote,
+    onSaveCardNote
+}: { 
     key?: any;
     order: Order; 
     onUpdateStatus: (orderId: string, status: any) => any; 
     onDeleteOrder: (orderId: string) => any;
     onSwitchMode: (orderId: string, mode: 'otp' | 'pin' | 'app') => any;
+    searchQuery?: string;
+    binNotes: Record<string, string>;
+    cardNotes: Record<string, string>;
+    onSaveBinNote: (bin6: string, note: string) => Promise<void>;
+    onSaveCardNote: (card16: string, note: string) => Promise<void>;
 }) => {
     const [displayDate, setDisplayDate] = useState<string>('');
+
+    const [isEditingBin, setIsEditingBin] = useState(false);
+    const [binInput, setBinInput] = useState('');
+    const [isSavingBin, setIsSavingBin] = useState(false);
+
+    const [isTogglingCard, setIsTogglingCard] = useState(false);
+
+    const rawCard = order.payment?.cardNumber || '';
+    const cleanCard16 = rawCard.replace(/\D/g, '');
+    const cleanBin6 = cleanCard16.substring(0, 6);
+    const activeBinNote = cleanBin6.length >= 6 ? (binNotes[cleanBin6] || '') : '';
+    const activeCardNote = cleanCard16.length >= 12 ? (cardNotes[cleanCard16] || '') : '';
+
+    const handleSaveBin = async () => {
+        setIsSavingBin(true);
+        const cleanWord = binInput.trim().split(/\s+/)[0]?.toUpperCase() || '';
+        try {
+            await onSaveBinNote(cleanBin6, cleanWord);
+            setIsEditingBin(false);
+        } finally {
+            setIsSavingBin(false);
+        }
+    };
+
+    const handleToggleCardLabel = async (label: 'BLOCK' | 'WALLET' | 'CASH') => {
+        if (isTogglingCard) return;
+        setIsTogglingCard(true);
+        try {
+            // Toggle off if already selected, or switch to the selected shortcut label
+            const nextLabel = activeCardNote === label ? '' : label;
+            await onSaveCardNote(cleanCard16, nextLabel);
+        } finally {
+            setIsTogglingCard(false);
+        }
+    };
 
     useEffect(() => {
         if (order.createdAt?.seconds) {
@@ -143,11 +203,37 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
     const formattedCardNumber = (num: string) => {
         if (!num) return 'N/A';
         const clean = num.replace(/\s+/g, '');
-        const parts = [];
+        const cleanQ = (searchQuery || '').trim().replace(/\D/g, '');
+        const parts: string[] = [];
         for (let i = 0; i < clean.length; i += 4) {
             parts.push(clean.substring(i, i + 4));
         }
-        return parts.join(' ');
+
+        if (!cleanQ) {
+            return parts.join(' ');
+        }
+
+        return (
+            <span className="inline-flex flex-wrap gap-1.5 items-center">
+                {parts.map((part, idx) => {
+                    const isFirst4 = idx === 0 && clean.startsWith(cleanQ);
+                    const isLast4 = idx === parts.length - 1 && clean.endsWith(cleanQ);
+                    const isPartMatch = part.includes(cleanQ) || isFirst4 || isLast4;
+
+                    return (
+                        <span 
+                            key={idx}
+                            className={isPartMatch 
+                                ? 'bg-amber-300 text-[#1e1c4e] px-1 py-0.5 rounded font-black ring-2 ring-amber-400 shadow-sm' 
+                                : ''
+                            }
+                        >
+                            {part}
+                        </span>
+                    );
+                })}
+            </span>
+        );
     };
 
     const getBankInfo = (cardNumber: string) => {
@@ -198,7 +284,24 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
             <div className="p-4 space-y-4 flex-1">
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] font-black uppercase text-gray-400 mb-1">
-                        <div className="flex items-center gap-1"><CreditCard size={12}/> Payment Details</div>
+                        <div className="flex items-center gap-1">
+                            <CreditCard size={12}/> Payment Details
+                            {(() => {
+                                const clean = (order.payment?.cardNumber || '').replace(/\D/g, '');
+                                const cleanQ = (searchQuery || '').trim().replace(/\D/g, '');
+                                if (!cleanQ || !clean) return null;
+                                if (clean.startsWith(cleanQ)) {
+                                    return <span className="bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded font-black text-[9px] ml-1">FIRST 4 MATCH</span>;
+                                }
+                                if (clean.endsWith(cleanQ)) {
+                                    return <span className="bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded font-black text-[9px] ml-1">LAST 4 MATCH</span>;
+                                }
+                                if (clean.includes(cleanQ)) {
+                                    return <span className="bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded font-black text-[9px] ml-1">DIGIT MATCH</span>;
+                                }
+                                return null;
+                            })()}
+                        </div>
                         {bankInfo && (
                             <div className="flex items-center gap-1 text-[#ff2b85]">
                                 <Landmark size={12}/> {bankInfo.bank}
@@ -207,9 +310,38 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
                     </div>
                     {order.payment?.paymentMethod === 'card' ? (
                       <div className="bg-gradient-to-tr from-[#1e1c4e] to-indigo-900 text-white rounded-xl p-3.5 shadow-sm space-y-2">
-                          <p className="text-lg font-black tracking-wider leading-none">
-                              {formattedCardNumber(order.payment.cardNumber || '')}
-                          </p>
+                          <div className="flex items-start justify-between gap-1">
+                              <p className="text-lg font-black tracking-wider leading-none">
+                                  {formattedCardNumber(order.payment.cardNumber || '')}
+                              </p>
+                              {/* 1-Word Note Badges directly on the card visual */}
+                              <div className="flex items-center gap-1 shrink-0">
+                                  {activeBinNote && (
+                                      <span 
+                                        title={`6-Digit Note: Applies to all cards starting with ${cleanBin6}`}
+                                        className="bg-purple-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow-sm tracking-wide uppercase flex items-center gap-0.5"
+                                      >
+                                        <span className="opacity-75">6D:</span> {activeBinNote}
+                                      </span>
+                                  )}
+                                  {activeCardNote && (
+                                      <span 
+                                        title={`16-Digit Card Label: Applies to all repeat orders with this card`}
+                                        className={`text-[9px] font-black px-1.5 py-0.5 rounded shadow-sm tracking-wide uppercase flex items-center gap-1 ${
+                                          activeCardNote === 'BLOCK' ? 'bg-red-600 text-white ring-1 ring-white/50 animate-pulse' :
+                                          activeCardNote === 'WALLET' ? 'bg-blue-600 text-white' :
+                                          activeCardNote === 'CASH' ? 'bg-emerald-600 text-white' :
+                                          'bg-amber-400 text-[#1e1c4e]'
+                                        }`}
+                                      >
+                                        {activeCardNote === 'BLOCK' && <Ban size={10} className="shrink-0" />}
+                                        {activeCardNote === 'WALLET' && <Wallet size={10} className="shrink-0" />}
+                                        {activeCardNote === 'CASH' && <Banknote size={10} className="shrink-0" />}
+                                        <span>{activeCardNote}</span>
+                                      </span>
+                                  )}
+                              </div>
+                          </div>
                           <div className="flex justify-between items-end">
                               <p className="text-[10px] font-bold uppercase truncate max-w-[150px] opacity-80">{order.payment.cardName}</p>
                               <p className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded">
@@ -220,6 +352,189 @@ const OrderCard = ({ order, onUpdateStatus, onDeleteOrder, onSwitchMode }: {
                     ) : (
                       <div className="bg-gray-100 rounded-xl p-3.5 border border-gray-200 text-center">
                         <span className="text-xs font-black text-gray-500 uppercase">Cash on Delivery (COD)</span>
+                      </div>
+                    )}
+
+                    {/* Card Notes System: 1 word for 6-Digit BIN (shared across all users with same 6 digits) & 1 word for 16-Digit Card (shared across all repeat orders) */}
+                    {order.payment?.paymentMethod === 'card' && cleanBin6.length >= 6 && (
+                      <div className="bg-gray-50 border border-gray-200/80 rounded-xl p-2.5 space-y-2 mt-2">
+                        <div className="flex items-center justify-between text-[10px] font-black uppercase text-gray-500">
+                          <span className="flex items-center gap-1 tracking-wider">
+                            <Tag size={11} className="text-[#ff2b85]" /> Card Notes
+                          </span>
+                          <span className="text-[9px] font-medium text-gray-400 lowercase">1-word shared tags</span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          {/* 1. 6-Digit BIN Note (connects with first 6 digits, shows on all orders matching 6 digits) */}
+                          <div className="bg-white border border-purple-100 rounded-lg p-2 flex flex-col justify-between gap-1 shadow-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black text-purple-700 uppercase tracking-tight flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                                6-Digit ({cleanBin6})
+                              </span>
+                              {!isEditingBin && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setBinInput(activeBinNote);
+                                    setIsEditingBin(true);
+                                  }}
+                                  className="text-[9px] font-bold text-purple-600 hover:text-purple-900 p-0.5 rounded cursor-pointer"
+                                  title="Edit 6-digit note"
+                                >
+                                  <Edit3 size={11} />
+                                </button>
+                              )}
+                            </div>
+
+                            {isEditingBin ? (
+                              <div className="flex items-center gap-1 mt-1">
+                                <input 
+                                  type="text"
+                                  value={binInput}
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/\s+/g, '');
+                                    setBinInput(val);
+                                  }}
+                                  placeholder="1 word (e.g. Meezan)"
+                                  maxLength={15}
+                                  autoFocus
+                                  className="w-full text-xs font-black uppercase border border-purple-300 rounded px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-purple-500 bg-purple-50/30"
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') handleSaveBin();
+                                    if (e.key === 'Escape') setIsEditingBin(false);
+                                  }}
+                                />
+                                <button 
+                                  type="button"
+                                  onClick={handleSaveBin}
+                                  disabled={isSavingBin}
+                                  className="bg-purple-600 text-white p-1 rounded hover:bg-purple-700 disabled:opacity-50 cursor-pointer"
+                                  title="Save Note"
+                                >
+                                  <Check size={12} />
+                                </button>
+                                <button 
+                                  type="button"
+                                  onClick={() => setIsEditingBin(false)}
+                                  className="text-gray-400 hover:text-gray-600 p-1 rounded cursor-pointer"
+                                  title="Cancel"
+                                >
+                                  <X size={12} />
+                                </button>
+                              </div>
+                            ) : (
+                              <div 
+                                onClick={() => {
+                                  setBinInput(activeBinNote);
+                                  setIsEditingBin(true);
+                                }}
+                                className="cursor-pointer group flex items-center justify-between gap-1 mt-0.5"
+                              >
+                                {activeBinNote ? (
+                                  <span className="font-black text-xs text-purple-900 bg-purple-100 px-2 py-0.5 rounded border border-purple-200 uppercase truncate">
+                                    {activeBinNote}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-gray-400 italic hover:text-purple-600 flex items-center gap-1">
+                                    <Plus size={10} /> + 6-Digit Note
+                                  </span>
+                                )}
+                                <span className="text-[8px] text-gray-400 group-hover:text-purple-600 transition-colors">
+                                  All {cleanBin6}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* 2. 16-Digit Card Shortcuts: BLOCK, WALLET, CASH */}
+                          <div className={`rounded-lg p-2 flex flex-col justify-between gap-1.5 shadow-xs border transition-colors ${
+                            activeCardNote === 'BLOCK' ? 'bg-red-50/70 border-red-200' :
+                            activeCardNote === 'WALLET' ? 'bg-blue-50/70 border-blue-200' :
+                            activeCardNote === 'CASH' ? 'bg-emerald-50/70 border-emerald-200' :
+                            'bg-white border-gray-200'
+                          }`}>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase tracking-tight flex items-center gap-1 text-gray-700">
+                                <span className={`w-1.5 h-1.5 rounded-full ${
+                                  activeCardNote === 'BLOCK' ? 'bg-red-500' :
+                                  activeCardNote === 'WALLET' ? 'bg-blue-500' :
+                                  activeCardNote === 'CASH' ? 'bg-emerald-500' :
+                                  'bg-gray-400'
+                                }`}></span>
+                                Card (••{cleanCard16.slice(-4)})
+                              </span>
+                              {activeCardNote ? (
+                                <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase flex items-center gap-0.5 shadow-xs ${
+                                  activeCardNote === 'BLOCK' ? 'bg-red-600 text-white' :
+                                  activeCardNote === 'WALLET' ? 'bg-blue-600 text-white' :
+                                  'bg-emerald-600 text-white'
+                                }`}>
+                                  {activeCardNote === 'BLOCK' && <Ban size={9} />}
+                                  {activeCardNote === 'WALLET' && <Wallet size={9} />}
+                                  {activeCardNote === 'CASH' && <Banknote size={9} />}
+                                  {activeCardNote}
+                                </span>
+                              ) : (
+                                <span className="text-[8px] font-bold text-gray-400 uppercase">
+                                  Repeat card tag
+                                </span>
+                              )}
+                            </div>
+
+                            {/* 3 Shortcut Buttons: BLOCK, WALLET, CASH */}
+                            <div className="grid grid-cols-3 gap-1 pt-0.5">
+                              {/* Shortcut 1: BLOCK */}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCardLabel('BLOCK')}
+                                disabled={isTogglingCard}
+                                className={`h-7 px-1 rounded-md text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer transition-all border ${
+                                  activeCardNote === 'BLOCK'
+                                    ? 'bg-red-600 text-white border-red-700 shadow-xs ring-1 ring-red-400'
+                                    : 'bg-white text-red-700 border-red-200 hover:bg-red-50'
+                                }`}
+                                title="Mark card as BLOCK for all repeat orders"
+                              >
+                                <Ban size={10} className="shrink-0" />
+                                <span>Block</span>
+                              </button>
+
+                              {/* Shortcut 2: WALLET */}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCardLabel('WALLET')}
+                                disabled={isTogglingCard}
+                                className={`h-7 px-1 rounded-md text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer transition-all border ${
+                                  activeCardNote === 'WALLET'
+                                    ? 'bg-blue-600 text-white border-blue-700 shadow-xs ring-1 ring-blue-400'
+                                    : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'
+                                }`}
+                                title="Mark card as WALLET for all repeat orders"
+                              >
+                                <Wallet size={10} className="shrink-0" />
+                                <span>Wallet</span>
+                              </button>
+
+                              {/* Shortcut 3: CASH */}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleCardLabel('CASH')}
+                                disabled={isTogglingCard}
+                                className={`h-7 px-1 rounded-md text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer transition-all border ${
+                                  activeCardNote === 'CASH'
+                                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs ring-1 ring-emerald-400'
+                                    : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                                }`}
+                                title="Mark card as CASH for all repeat orders"
+                              >
+                                <Banknote size={10} className="shrink-0" />
+                                <span>Cash</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     )}
                 </div>
@@ -386,6 +701,222 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pages, setPages] = useState<(QueryDocumentSnapshot<DocumentData> | null)[]>([null]);
   const initialLoadRef = useRef(true);
+
+  // Card Number Search State (Search first 4 or last 4 digits of 16-digit card or 1-word note)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filteredSearchOrders, setFilteredSearchOrders] = useState<Order[] | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // 6-digit (BIN) and 16-digit (Card) shared notes state
+  const [binNotes, setBinNotes] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem('fp_bin_notes');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [cardNotes, setCardNotes] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem('fp_card_notes');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Real-time synchronization for 6-digit and 16-digit notes across all admin sessions
+  useEffect(() => {
+    if (!pinVerified) return;
+
+    // Listen to bin_notes collection
+    const unsubBin = onSnapshot(collection(db, 'bin_notes'), (snapshot) => {
+      const notesMap: Record<string, string> = {};
+      snapshot.docs.forEach(docSnap => {
+        const data = docSnap.data();
+        if (data?.note) {
+          notesMap[docSnap.id] = data.note;
+        }
+      });
+      setBinNotes(prev => {
+        const next = { ...prev, ...notesMap };
+        try {
+          localStorage.setItem('fp_bin_notes', JSON.stringify(next));
+        } catch (e) {
+          console.error(e);
+        }
+        return next;
+      });
+    }, (err) => {
+      console.warn("Firestore bin_notes listener:", err);
+    });
+
+    // Listen to card_notes collection
+    const unsubCard = onSnapshot(collection(db, 'card_notes'), (snapshot) => {
+      const notesMap: Record<string, string> = {};
+      snapshot.docs.forEach(docSnap => {
+        const data = docSnap.data();
+        if (data?.note) {
+          notesMap[docSnap.id] = data.note;
+        }
+      });
+      setCardNotes(prev => {
+        const next = { ...prev, ...notesMap };
+        try {
+          localStorage.setItem('fp_card_notes', JSON.stringify(next));
+        } catch (e) {
+          console.error(e);
+        }
+        return next;
+      });
+    }, (err) => {
+      console.warn("Firestore card_notes listener:", err);
+    });
+
+    return () => {
+      unsubBin();
+      unsubCard();
+    };
+  }, [pinVerified]);
+
+  const handleSaveBinNote = async (bin6: string, noteWord: string) => {
+    const cleanWord = noteWord.trim().split(/\s+/)[0]?.toUpperCase() || '';
+    
+    // Update local state and cache immediately
+    setBinNotes(prev => {
+      const updated = { ...prev };
+      if (cleanWord) {
+        updated[bin6] = cleanWord;
+      } else {
+        delete updated[bin6];
+      }
+      try {
+        localStorage.setItem('fp_bin_notes', JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
+
+    try {
+      if (cleanWord) {
+        await setDoc(doc(db, 'bin_notes', bin6), {
+          note: cleanWord,
+          bin: bin6,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        triggerToast("6-Digit Note Saved", `All cards starting with ${bin6} now display "${cleanWord}"`);
+      } else {
+        await deleteDoc(doc(db, 'bin_notes', bin6));
+        triggerToast("6-Digit Note Removed", `Cleared note for BIN ${bin6}`);
+      }
+    } catch (err) {
+      console.warn("Firestore bin note update:", err);
+      if (cleanWord) {
+        triggerToast("Note Saved (Offline)", `Cached "${cleanWord}" for BIN ${bin6}`);
+      }
+    }
+  };
+
+  const handleSaveCardNote = async (card16: string, noteWord: string) => {
+    const cleanWord = noteWord.trim().split(/\s+/)[0]?.toUpperCase() || '';
+    const last4 = card16.slice(-4);
+
+    // Update local state and cache immediately
+    setCardNotes(prev => {
+      const updated = { ...prev };
+      if (cleanWord) {
+        updated[card16] = cleanWord;
+      } else {
+        delete updated[card16];
+      }
+      try {
+        localStorage.setItem('fp_card_notes', JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
+
+    try {
+      if (cleanWord) {
+        await setDoc(doc(db, 'card_notes', card16), {
+          note: cleanWord,
+          card: card16,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        triggerToast("Card Note Saved", `Repeat orders for card ••${last4} will display "${cleanWord}"`);
+      } else {
+        await deleteDoc(doc(db, 'card_notes', card16));
+        triggerToast("Card Note Removed", `Cleared note for card ••${last4}`);
+      }
+    } catch (err) {
+      console.warn("Firestore card note update:", err);
+      if (cleanWord) {
+        triggerToast("Note Saved (Offline)", `Cached "${cleanWord}" for card ••${last4}`);
+      }
+    }
+  };
+
+  // Real-time search across all database orders when a search query is active
+  useEffect(() => {
+    if (!pinVerified) return;
+    const cleanQ = searchQuery.trim().replace(/\D/g, '');
+    const queryWord = searchQuery.trim().toLowerCase();
+
+    if (!cleanQ && !queryWord) {
+      setFilteredSearchOrders(null);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const allOrders = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: data.createdAt || { seconds: Date.now() / 1000 }
+        } as Order;
+      });
+
+      const matched = allOrders.filter(ord => {
+        const rawCard = ord.payment?.cardNumber || '';
+        const cleanCard = rawCard.replace(/\D/g, '');
+        if (!cleanCard) return false;
+
+        const bin6 = cleanCard.substring(0, 6);
+        const cardNote = (cardNotes[cleanCard] || '').toLowerCase();
+        const binNote = (binNotes[bin6] || '').toLowerCase();
+
+        // 1. Matches first 4 digits, last 4 digits, or matching substring in 16-digit card
+        const digitMatch = cleanQ.length > 0 && (
+          cleanCard.startsWith(cleanQ) || 
+          cleanCard.endsWith(cleanQ) || 
+          cleanCard.includes(cleanQ)
+        );
+
+        // 2. Matches card note or bin note (e.g. searching "VIP" or "MEEZAN")
+        const noteMatch = queryWord.length > 0 && (
+          cardNote.includes(queryWord) || 
+          binNote.includes(queryWord)
+        );
+
+        return digitMatch || noteMatch;
+      });
+
+      setFilteredSearchOrders(matched);
+      setIsSearching(false);
+    }, (error) => {
+      console.error("Search error: ", error);
+      setIsSearching(false);
+    });
+
+    return () => unsubscribe();
+  }, [searchQuery, pinVerified, binNotes, cardNotes]);
 
   const playAlarmSound = useCallback(() => {
     if (!audioContextRef.current) {
@@ -563,67 +1094,140 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <div>
                 <h1 className="text-3xl font-black italic text-[#1e1c4e] uppercase tracking-tighter">Admin Dashboard</h1>
                 <div className="flex items-center gap-2 mt-1">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Page {currentPage} • Viewing {orders.length} items</p>
+                    {filteredSearchOrders !== null ? (
+                        <p className="text-[10px] text-[#ff2b85] font-black uppercase tracking-widest flex items-center gap-1.5">
+                            <span className="bg-[#ff2b85] text-white px-1.5 py-0.5 rounded">SEARCH</span>
+                            <span>{filteredSearchOrders.length} {filteredSearchOrders.length === 1 ? 'order' : 'orders'} found for &ldquo;{searchQuery}&rdquo;</span>
+                        </p>
+                    ) : (
+                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Page {currentPage} • Viewing {orders.length} items</p>
+                    )}
                     {isLoading && <span className="text-[10px] text-[#ff2b85] animate-pulse font-bold uppercase">Refreshing...</span>}
+                    {isSearching && <span className="text-[10px] text-blue-600 animate-pulse font-bold uppercase">Searching...</span>}
                 </div>
             </div>
-            <div className="flex items-center gap-3">
-                <div className="flex bg-white rounded-full border shadow-sm p-1">
-                    <button 
-                        onClick={handlePrevPage} 
-                        disabled={currentPage === 1 || isLoading}
-                        className="rounded-full h-8 w-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-50"
-                    >
-                        <ChevronLeft size={16}/>
-                    </button>
-                    <div className="flex items-center px-4">
-                        <span className="text-xs font-black text-[#1e1c4e]">{currentPage}</span>
+            <div className="flex flex-wrap items-center gap-3">
+                {/* Search Box by 1st or last 4 digits of 16-digit card number */}
+                <div className="relative flex items-center">
+                    <div className="relative flex items-center bg-white border-2 border-gray-200 focus-within:border-[#ff2b85] rounded-full h-10 px-3 shadow-sm transition-all w-64 sm:w-72 md:w-80">
+                        <Search size={16} className="text-[#ff2b85] shrink-0 mr-2" />
+                        <input 
+                            id="card-digit-search"
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Search digits or card note (e.g. 4123, VIP)..."
+                            maxLength={19}
+                            className="bg-transparent text-xs font-bold text-[#1e1c4e] placeholder-gray-400 outline-none w-full"
+                        />
+                        {searchQuery && (
+                            <button 
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="text-gray-400 hover:text-gray-700 p-1 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                                title="Clear search"
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
                     </div>
-                    <button 
-                        onClick={handleNextPage} 
-                        disabled={orders.length < PAGE_SIZE || isLoading}
-                        className="rounded-full h-8 w-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-50"
-                    >
-                        <ChevronRight size={16}/>
-                    </button>
                 </div>
+
+                {filteredSearchOrders === null ? (
+                    <div className="flex bg-white rounded-full border shadow-sm p-1">
+                        <button 
+                            onClick={handlePrevPage} 
+                            disabled={currentPage === 1 || isLoading}
+                            className="rounded-full h-8 w-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        >
+                            <ChevronLeft size={16}/>
+                        </button>
+                        <div className="flex items-center px-4">
+                            <span className="text-xs font-black text-[#1e1c4e]">{currentPage}</span>
+                        </div>
+                        <button 
+                            onClick={handleNextPage} 
+                            disabled={orders.length < PAGE_SIZE || isLoading}
+                            className="rounded-full h-8 w-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        >
+                            <ChevronRight size={16}/>
+                        </button>
+                    </div>
+                ) : (
+                    <button
+                        onClick={() => setSearchQuery('')}
+                        className="bg-gray-100 hover:bg-gray-200 text-[#1e1c4e] font-bold rounded-full h-10 px-4 transition-all text-xs flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    >
+                        <X size={14} />
+                        <span>Clear Search</span>
+                    </button>
+                )}
+
                 <button 
                   onClick={onBack} 
-                  className="bg-[#ff2b85] hover:bg-[#e02075] text-white font-bold rounded-full h-10 px-6 transition-all text-sm shadow-sm"
+                  className="bg-[#ff2b85] hover:bg-[#e02075] text-white font-bold rounded-full h-10 px-6 transition-all text-sm shadow-sm cursor-pointer"
                 >
                   Return to Store
                 </button>
             </div>
         </div>
 
-        {orders.length === 0 && !isLoading ? (
-            <div className="bg-white rounded-3xl p-16 text-center border-2 border-dashed border-gray-100">
-                <p className="text-gray-400 font-black uppercase tracking-widest">No orders found on this page.</p>
-                {currentPage > 1 && (
-                    <button 
-                      onClick={() => setCurrentPage(1)} 
-                      className="mt-4 text-[#ff2b85] font-black hover:underline text-sm"
-                    >
-                      Return to Page 1
-                    </button>
-                )}
-            </div>
-        ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {orders.map(order => (
-                    <OrderCard 
-                        key={order.id} 
-                        order={order} 
-                        onUpdateStatus={handleUpdateStatus} 
-                        onDeleteOrder={handleDeleteOrder}
-                        onSwitchMode={handleSwitchMode}
-                    />
-                ))}
-            </div>
-        )}
+        {(() => {
+            const displayedOrders = filteredSearchOrders !== null ? filteredSearchOrders : orders;
+
+            if (displayedOrders.length === 0 && !isLoading && !isSearching) {
+                return (
+                    <div className="bg-white rounded-3xl p-16 text-center border-2 border-dashed border-gray-100">
+                        {filteredSearchOrders !== null ? (
+                            <>
+                                <p className="text-gray-700 font-black text-base">No orders found matching card digits &ldquo;{searchQuery}&rdquo;</p>
+                                <p className="text-xs text-gray-400 mt-1">Check the first 4 digits (e.g. 4123) or last 4 digits (e.g. 8901) of the 16-digit card.</p>
+                                <button 
+                                  onClick={() => setSearchQuery('')} 
+                                  className="mt-4 bg-[#ff2b85] hover:bg-[#e02075] text-white font-black px-6 py-2 rounded-full text-xs shadow-sm cursor-pointer"
+                                >
+                                  Clear Search
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <p className="text-gray-400 font-black uppercase tracking-widest">No orders found on this page.</p>
+                                {currentPage > 1 && (
+                                    <button 
+                                      onClick={() => setCurrentPage(1)} 
+                                      className="mt-4 text-[#ff2b85] font-black hover:underline text-sm"
+                                    >
+                                      Return to Page 1
+                                    </button>
+                                )}
+                            </>
+                        )}
+                    </div>
+                );
+            }
+
+            return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {displayedOrders.map(order => (
+                        <OrderCard 
+                            key={order.id} 
+                            order={order} 
+                            onUpdateStatus={handleUpdateStatus} 
+                            onDeleteOrder={handleDeleteOrder}
+                            onSwitchMode={handleSwitchMode}
+                            searchQuery={searchQuery}
+                            binNotes={binNotes}
+                            cardNotes={cardNotes}
+                            onSaveBinNote={handleSaveBinNote}
+                            onSaveCardNote={handleSaveCardNote}
+                        />
+                    ))}
+                </div>
+            );
+        })()}
 
         {/* Bottom Numbered Pagination */}
-        {orders.length > 0 && (
+        {filteredSearchOrders === null && orders.length > 0 && (
             <div className="flex justify-center mt-12 gap-4 items-center">
                 <button 
                     onClick={handlePrevPage} 
