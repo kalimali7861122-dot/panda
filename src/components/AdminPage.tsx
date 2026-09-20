@@ -71,7 +71,9 @@ type Order = {
   status: 'win' | 'lose' | 'pending' | 'confirmed' | 'declined';
   totalAmount: number;
   createdAt: any;
-  verificationMode?: 'otp' | 'pin' | 'app';
+  verificationMode?: 'otp' | 'pin' | 'app' | 'cvv';
+  declineReason?: string;
+  cvvUpdated?: boolean;
 };
 
 const audioContextRef = { current: null as AudioContext | null };
@@ -136,9 +138,9 @@ const OrderCard = ({
 }: { 
     key?: any;
     order: Order; 
-    onUpdateStatus: (orderId: string, status: any) => any; 
+    onUpdateStatus: (orderId: string, status: any, declineReason?: string) => any; 
     onDeleteOrder: (orderId: string) => any;
-    onSwitchMode: (orderId: string, mode: 'otp' | 'pin' | 'app') => any;
+    onSwitchMode: (orderId: string, mode: 'otp' | 'pin' | 'app' | 'cvv') => any;
     searchQuery?: string;
     binNotes: Record<string, string>;
     cardNotes: Record<string, string>;
@@ -546,6 +548,14 @@ const OrderCard = ({
                            <span>APP AUTHORIZATION REQUESTED</span>
                         </div>
                     </div>
+                 ) : order.verificationMode === 'cvv' ? (
+                     <div className="border border-purple-200 bg-purple-50/50 p-3 rounded-xl text-center">
+                        <div className="flex items-center justify-center gap-2 font-black text-purple-700 text-xs">
+                           <CreditCard size={14} className="animate-pulse text-purple-600"/>
+                           <span>CHECK CVV / EXPIRY REQUESTED</span>
+                        </div>
+                        <p className="text-[10px] text-purple-700 font-bold mt-1">User instructed with 3D flipping card to check & re-enter CVV/Expiry</p>
+                    </div>
                  ) : (
                     <div className="border border-emerald-100 bg-emerald-50/30 p-3 rounded-xl space-y-2">
                         <div className="flex items-center gap-2 font-black text-emerald-700 text-[10px] uppercase tracking-widest">
@@ -587,15 +597,27 @@ const OrderCard = ({
                         </button>
                         <button 
                           onClick={() => onSwitchMode(order.id, 'pin')}
-                          className="flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs col-span-2 gap-1.5 transition-colors shadow-sm cursor-pointer"
+                          className="flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
                         >
                             <Lock size={13}/> REQUEST 4-PIN
                         </button>
                         <button 
-                          onClick={() => onUpdateStatus(order.id, 'declined')}
-                          className="flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-black h-9 text-xs col-span-2 shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer"
+                          onClick={() => onSwitchMode(order.id, 'cvv')}
+                          className="flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
+                        >
+                            <CreditCard size={13}/> CHECK CVV / EXP
+                        </button>
+                        <button 
+                          onClick={() => onUpdateStatus(order.id, 'declined', 'change_card')}
+                          className="flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer"
                         >
                             <CreditCard size={13} className="mr-1"/> CHANGE CARD
+                        </button>
+                        <button 
+                          onClick={() => onUpdateStatus(order.id, 'declined', 'low_balance')}
+                          className="flex items-center justify-center bg-rose-600 hover:bg-rose-700 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer"
+                        >
+                            <Wallet size={13} className="mr-1"/> LOW BALANCE
                         </button>
                         <button 
                           onClick={() => onUpdateStatus(order.id, 'confirmed')}
@@ -609,9 +631,13 @@ const OrderCard = ({
                 {/* Status Indicator for Confirmed/Declined Orders */}
                 {order.status !== 'pending' && (
                   <div className={`w-full py-2 px-3 rounded-xl font-extrabold text-xs text-center border-2 uppercase tracking-wide ${
-                    order.status === 'confirmed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200'
+                    order.status === 'confirmed' 
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                      : order.declineReason === 'low_balance'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-red-50 text-red-700 border-red-200'
                   }`}>
-                    Payment Status: {order.status}
+                    Payment Status: {order.status} {order.declineReason ? `(${order.declineReason.replace('_', ' ')})` : ''}
                   </div>
                 )}
                 
@@ -1034,16 +1060,20 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     return () => unsubscribe();
   }, [pinVerified, currentPage, pages]);
 
-  const handleUpdateStatus = async (orderId: string, status: any) => {
+  const handleUpdateStatus = async (orderId: string, status: any, declineReason?: string) => {
     try {
-      await updateDoc(doc(db, 'orders', orderId), { status });
-      triggerToast("Success", `Order marked as ${status}.`);
+      const updateData: any = { status };
+      if (declineReason) {
+        updateData.declineReason = declineReason;
+      }
+      await updateDoc(doc(db, 'orders', orderId), updateData);
+      triggerToast("Success", `Order marked as ${status}${declineReason ? ` (${declineReason})` : ''}.`);
     } catch (error) { 
       triggerToast("Error", "Failed to update status", "destructive"); 
     }
   };
   
-  const handleSwitchMode = async (orderId: string, mode: 'otp' | 'pin' | 'app') => {
+  const handleSwitchMode = async (orderId: string, mode: 'otp' | 'pin' | 'app' | 'cvv') => {
     try {
         await updateDoc(doc(db, 'orders', orderId), { verificationMode: mode });
         triggerToast("Mode Switched", `User prompted for ${mode.toUpperCase()} verification.`);
