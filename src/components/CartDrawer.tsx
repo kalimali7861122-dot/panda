@@ -165,12 +165,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     );
   }
 
-  // Regular Cart View
-  const subtotal = items.reduce((acc, it) => acc + it.itemTotal, 0);
-  const discount = appliedVoucher ? appliedVoucher.discountAmount : 0;
-  const bankDiscount = paymentMethod === 'online' ? Math.round((subtotal - discount) * 0.4) : 0;
-  const deliveryFee = subtotal > 0 ? 0 : 0; // Free for first order promotion
-  const total = Math.max(0, subtotal - discount - bankDiscount + deliveryFee + riderTip);
+  // Regular Cart View - Subtotal is original price of items, 40% online payment discount label shown only once without double discounting
+  const originalSubtotal = items.reduce((acc, it) => acc + (it.menuItem.price * it.quantity), 0);
+  const discountedSubtotal = items.reduce((acc, it) => acc + it.itemTotal, 0);
+  const onlineDiscount = originalSubtotal - discountedSubtotal;
+  const voucherDiscount = appliedVoucher ? appliedVoucher.discountAmount : 0;
+  const deliveryFee = 0; // Free for first order promotion
+  const total = Math.max(0, discountedSubtotal - voucherDiscount + deliveryFee + riderTip);
 
   const handleApplyVoucher = () => {
     setVoucherError(null);
@@ -178,7 +179,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     if (!code) return;
 
     if (code === 'HC50' || code === 'WELCOME50' || code === 'DEAL30' || code === 'OPTP30') {
-      const disc = Math.round(subtotal * 0.2); // 20% off
+      const disc = Math.round(discountedSubtotal * 0.2); // 20% off
       setAppliedVoucher({ code, discountAmount: disc });
       setVoucherInput('');
     } else {
@@ -195,9 +196,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         id: `FP-${Math.floor(100000 + Math.random() * 900000)}`,
         restaurantName: items[0]?.restaurantName || 'Foodpanda Restaurant',
         items: [...items],
-        subtotal,
+        subtotal: originalSubtotal,
         deliveryFee,
-        discount,
+        discount: onlineDiscount + voucherDiscount,
         total,
         status: 'confirmed',
         createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -248,12 +249,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <Bike className="w-4 h-4 text-[#ff2b85] flex-shrink-0" />
                 <span className="truncate max-w-[240px]">Delivering to <strong>{selectedAddress}</strong></span>
               </div>
-            </div>
-
-            {/* Global Discount Banner */}
-            <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-600 animate-pulse flex-shrink-0" />
-              <span>⚡ <strong>Flat 40% Web-wide Discount</strong> applied to all items in your cart!</span>
             </div>
 
             {/* Items List */}
@@ -370,7 +365,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="bg-gray-50/80 rounded-2xl p-4 space-y-2 text-xs border border-gray-100">
               <div className="flex justify-between text-gray-600">
                 <span>Subtotal</span>
-                <span className="font-semibold text-gray-900">Rs. {subtotal}</span>
+                <span className="font-semibold text-gray-900">Rs. {originalSubtotal}</span>
+              </div>
+
+              <div className="flex justify-between text-pink-600 font-bold">
+                <span className="flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-[#ff2b85]" />
+                  Online Payment Discount (40%)
+                </span>
+                <span className="font-extrabold">- Rs. {onlineDiscount}</span>
               </div>
 
               <div className="flex justify-between text-gray-600">
@@ -382,13 +385,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <div className="flex justify-between text-emerald-600 font-semibold">
                   <span>Voucher Discount ({appliedVoucher.code})</span>
                   <span>- Rs. {appliedVoucher.discountAmount}</span>
-                </div>
-              )}
-
-              {bankDiscount > 0 && (
-                <div className="flex justify-between text-pink-600 font-black animate-pulse">
-                  <span className="flex items-center gap-1"><span className="text-sm">💳</span> Online Payment Discount (40%)</span>
-                  <span>- Rs. {bankDiscount}</span>
                 </div>
               )}
 
@@ -477,7 +473,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               }}
               className="w-full py-3.5 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 focus:outline-none"
             >
-              <span>Review & Checkout • Rs. {subtotal}</span>
+              <span>Review & Checkout • Rs. {total}</span>
             </button>
           </div>
         )}

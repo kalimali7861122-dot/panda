@@ -329,24 +329,26 @@ export default function App() {
         </div>
       )}
 
-      {/* Global Header */}
-      <Header
-        filterState={filterState}
-        onFilterChange={setFilterState}
-        selectedAddress={
-          selectedAddress.toLowerCase().endsWith(selectedCity.toLowerCase())
-            ? selectedAddress
-            : `${selectedAddress}, ${selectedCity}`
-        }
-        onOpenAddressModal={() => setIsAddressModalOpen(true)}
-        onOpenAuthModal={() => setIsAuthModalOpen(true)}
-        onOpenFavorites={() => setIsFavoritesModalOpen(true)}
-        onOpenCart={() => setIsCartOpen(true)}
-        cartCount={totalCartCount}
-        favoritesCount={favorites.size}
-        user={user}
-        onLogoClick={handleBackToHome}
-      />
+      {/* Global Header (Hidden on Checkout page) */}
+      {currentPage !== 'checkout' && (
+        <Header
+          filterState={filterState}
+          onFilterChange={setFilterState}
+          selectedAddress={
+            selectedAddress.toLowerCase().endsWith(selectedCity.toLowerCase())
+              ? selectedAddress
+              : `${selectedAddress}, ${selectedCity}`
+          }
+          onOpenAddressModal={() => setIsAddressModalOpen(true)}
+          onOpenAuthModal={() => setIsAuthModalOpen(true)}
+          onOpenFavorites={() => setIsFavoritesModalOpen(true)}
+          onOpenCart={() => setIsCartOpen(true)}
+          cartCount={totalCartCount}
+          favoritesCount={favorites.size}
+          user={user}
+          onLogoClick={handleBackToHome}
+        />
+      )}
 
       {/* Page Routing Switch */}
       {currentPage === 'checkout' ? (

@@ -8,6 +8,7 @@ import { KababjeesLogo } from './KababjeesLogo';
 import { OPTPLogo } from './OPTPLogo';
 import { HardeesLogo } from './HardeesLogo';
 import { TimmysLogo } from './TimmysLogo';
+import { PapaJohnsLogo } from './PapaJohnsLogo';
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -32,6 +33,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
   const isOptp = restaurant.id === 'v7hv' || restaurant.name.toLowerCase().includes('optp');
   const isHardees = restaurant.id === 's8sp' || restaurant.name.toLowerCase().includes('hardee');
   const isTimmys = restaurant.id === 'timmys-1' || restaurant.name.toLowerCase().includes('timmy');
+  const isPapaJohns = restaurant.id === 'papajohns-pk' || restaurant.name.toLowerCase().includes('papa john');
 
 
   return (
@@ -85,6 +87,10 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
         ) : isTimmys ? (
           <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
             <TimmysLogo className="w-full h-full" />
+          </div>
+        ) : isPapaJohns ? (
+          <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md border-2 border-white">
+            <PapaJohnsLogo className="w-full h-full" />
           </div>
         ) : restaurant.logo ? (
           <div className="absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-xl overflow-hidden shadow-md bg-white border border-gray-100 p-0.5">

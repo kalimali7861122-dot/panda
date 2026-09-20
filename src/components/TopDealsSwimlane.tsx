@@ -31,6 +31,7 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
   const mcdonalds = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('mcdonald'));
   const pizzaMax = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('pizza max'));
   const simplySufi = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('simply sufi'));
+  const papaJohns = ALL_RESTAURANTS_DATA.find(r => r.name.toLowerCase().includes('papa john'));
 
   // 1. KFC Family Deals on top
   if (kfc) {
@@ -86,6 +87,12 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
   if (simplySufi) {
     const sufiDeal = simplySufi.menu.find(m => /deal|chips|chicken/i.test(m.name)) || simplySufi.menu[0];
     if (sufiDeal) topDeals.push({ restaurant: simplySufi, item: sufiDeal, dealType: 'Family Saver' });
+  }
+
+  // 9. Papa John's Delicious Deal
+  if (papaJohns) {
+    const pjDeal = papaJohns.menu?.find(m => /delicious deal|good 2 go/i.test(m.name)) || papaJohns.menu?.[0];
+    if (pjDeal) topDeals.push({ restaurant: papaJohns, item: pjDeal, dealType: "Papa's Delicious Deal" });
   }
 
   const displayedDeals = topDeals.slice(0, 12); // Up to 12 items for 3 items in a row (4 balanced rows)

@@ -30,6 +30,7 @@ import { KababjeesLogo } from './KababjeesLogo';
 import { OPTPLogo } from './OPTPLogo';
 import { HardeesLogo } from './HardeesLogo';
 import { TimmysLogo } from './TimmysLogo';
+import { PapaJohnsLogo } from './PapaJohnsLogo';
 import { getRestaurantAddress } from '../data/foodpandaData';
 import { getDiscountedPrice } from '../lib/priceUtils';
 
@@ -106,13 +107,15 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
     return groups;
   }, [menu, selectedCategory, searchQuery, filteredMenu]);
 
-  // Current restaurant cart items
+  // Current restaurant cart items - Subtotal is original price of items, 40% online payment discount label shown only once
   const currentRestaurantCart = cartItems.filter(item => item.restaurantId === restaurant.id);
-  const subtotal = currentRestaurantCart.reduce((acc, item) => acc + item.itemTotal, 0);
-  const deliveryFee = subtotal > 0 ? (restaurant.deliveryFee || 0) : 0;
-  const platformFee = subtotal > 0 ? 10 : 0;
-  const discountAmount = Math.round((subtotal * appliedDiscount) / 100);
-  const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee + platformFee);
+  const originalSubtotal = currentRestaurantCart.reduce((acc, item) => acc + (item.menuItem.price * item.quantity), 0);
+  const discountedSubtotal = currentRestaurantCart.reduce((acc, item) => acc + item.itemTotal, 0);
+  const onlineDiscount = originalSubtotal - discountedSubtotal;
+  const deliveryFee = 0;
+  const platformFee = 0;
+  const voucherDiscount = Math.round((discountedSubtotal * appliedDiscount) / 100);
+  const grandTotal = Math.max(0, discountedSubtotal - voucherDiscount + deliveryFee + platformFee);
 
   const handleQuickAdd = (item: MenuItem) => {
     onAddToCart(restaurant, item, 1);
@@ -146,6 +149,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
   const isOptp = restaurant.id === 'v7hv' || restaurant.name.toLowerCase().includes('optp');
   const isHardees = restaurant.id === 's8sp' || restaurant.name.toLowerCase().includes('hardee');
   const isTimmys = restaurant.id === 'timmys-1' || restaurant.name.toLowerCase().includes('timmy');
+  const isPapaJohns = restaurant.id === 'papajohns-pk' || restaurant.name.toLowerCase().includes('papa john');
 
   return (
     <div className="min-h-screen bg-[#f7f7f7] text-gray-900 pb-24">
@@ -255,6 +259,8 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                     <HardeesLogo className="w-full h-full rounded-xl" />
                   ) : isTimmys ? (
                     <TimmysLogo className="w-full h-full rounded-xl" />
+                  ) : isPapaJohns ? (
+                    <PapaJohnsLogo className="w-full h-full rounded-xl" />
                   ) : restaurant.logo ? (
                     <img src={restaurant.logo} alt={restaurant.name} className="w-full h-full object-cover rounded-xl" referrerPolicy="no-referrer" />
                   ) : (
@@ -631,25 +637,21 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                   <div className="mt-4 pt-3 border-t border-gray-100 space-y-1.5 text-xs">
                     <div className="flex justify-between text-gray-600">
                       <span>Subtotal</span>
-                      <span className="font-bold text-gray-900">Rs. {subtotal}</span>
+                      <span className="font-bold text-gray-900">Rs. {originalSubtotal}</span>
                     </div>
-                    {discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-bold">
+                      <span>Online payment 40% discount</span>
+                      <span>- Rs. {onlineDiscount}</span>
+                    </div>
+                    {voucherDiscount > 0 && (
                       <div className="flex justify-between text-emerald-600 font-bold">
-                        <span>Discount ({appliedDiscount}%)</span>
-                        <span>- Rs. {discountAmount}</span>
+                        <span>Voucher Discount ({appliedDiscount}%)</span>
+                        <span>- Rs. {voucherDiscount}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-gray-600">
                       <span>Standard Delivery</span>
-                      {deliveryFee === 0 ? (
-                        <span className="text-emerald-600 font-bold">Free</span>
-                      ) : (
-                        <span className="font-bold text-gray-900">Rs. {deliveryFee}</span>
-                      )}
-                    </div>
-                    <div className="flex justify-between text-gray-600">
-                      <span>Platform Fee</span>
-                      <span className="font-bold text-gray-900">Rs. {platformFee}</span>
+                      <span className="text-emerald-600 font-bold">Free</span>
                     </div>
 
                     <div className="pt-2 border-t border-gray-100 flex justify-between items-baseline text-sm font-black text-gray-900">

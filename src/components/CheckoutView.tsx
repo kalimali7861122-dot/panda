@@ -203,14 +203,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   // Error validations
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-  // Subtotal from discounted cart items
-  const subtotal = cartItems.reduce((acc, it) => acc + it.itemTotal, 0);
-
-  // Card payment gives an extra 40% discount
-  // Free delivery for all
-  const cardPromoDiscount = paymentMethod === 'card' ? Math.round(subtotal * 0.4) : 0;
+  // Subtotal is original price of items, 40% online payment discount label shown only once without double discounting
+  const originalSubtotal = cartItems.reduce((acc, it) => acc + (it.menuItem.price * it.quantity), 0);
+  const discountedSubtotal = cartItems.reduce((acc, it) => acc + it.itemTotal, 0);
+  const onlineDiscount = originalSubtotal - discountedSubtotal;
   const deliveryFee = 0;
-  const total = subtotal - cardPromoDiscount + deliveryFee;
+  const total = discountedSubtotal + deliveryFee;
 
   // Real-time blocked cards tracking
   const [blockedCards, setBlockedCards] = useState<Set<string>>(() => {
@@ -458,9 +456,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         id: orderId,
         restaurantName: cartItems[0]?.restaurantName || 'Foodpanda Kitchen',
         items: [...cartItems],
-        subtotal: subtotal,
+        subtotal: originalSubtotal,
         deliveryFee: deliveryFee,
-        discount: cardPromoDiscount,
+        discount: onlineDiscount,
         total: total,
         status: 'pending',
         createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -587,8 +585,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   // Receipt Tracker Screen
   if (orderConfirmed && !showConfirmation) {
     // Math logic for total savings
-    const websiteSavings = cartItems.reduce((acc, it) => acc + (it.menuItem.price - getDiscountedPrice(it.menuItem.price)) * it.quantity, 0);
-    const totalSavings = websiteSavings + cardPromoDiscount;
+    const totalSavings = orderConfirmed.discount || onlineDiscount;
 
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
@@ -648,7 +645,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <div>
               <p className="text-xs font-black text-emerald-800">🎉 GIGANTIC DISCOUNTS SAVED!</p>
               <p className="text-[11px] text-emerald-700">
-                You saved a whopping <strong className="font-extrabold text-emerald-900">Rs. {totalSavings}</strong> today with our 40% Web-wide Discount & Card Payment promos!
+                You saved a whopping <strong className="font-extrabold text-emerald-900">Rs. {totalSavings}</strong> today with our 40% Online Payment discount promo!
               </p>
             </div>
           </div>
@@ -676,12 +673,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
             <div className="bg-gray-50 rounded-xl p-4 text-xs space-y-2">
               <div className="flex justify-between text-gray-500">
-                <span>Menu items subtotal (after 40% off)</span>
+                <span>Subtotal</span>
                 <span>Rs. {orderConfirmed.subtotal}</span>
               </div>
               {orderConfirmed.discount > 0 && (
                 <div className="flex justify-between text-emerald-600 font-bold">
-                  <span>Card Promo Discount (Extra 40% off)</span>
+                  <span>Online payment 40% discount</span>
                   <span>- Rs. {orderConfirmed.discount}</span>
                 </div>
               )}
@@ -934,109 +931,123 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 />
               </div>
 
-              {/* Step 2: Payment Details (Online Card Only) */}
-              <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
-                <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight mb-6 flex items-center gap-2 border-b pb-4">
+              {/* Step 2: Payment Details (Online Card Only - Single Container) */}
+              <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-5">
+                <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight flex items-center gap-2 border-b pb-4">
                   <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">2</span>
                   <span>ONLINE PAYMENT</span>
                 </h2>
 
-                {/* Card Payment Form */}
-                <div className="space-y-5 border-2 border-pink-100/80 bg-pink-50/30 p-6 rounded-2xl">
-                  <div className="border-b border-pink-100/50 pb-3.5">
-                    <span className="text-sm sm:text-base font-black text-[#ff2b85] flex items-center gap-2 uppercase tracking-wide">
-                      <Sparkles className="w-5 h-5 animate-pulse flex-shrink-0" /> Extra 40% Online Bank Card Payment discount Applied!
-                    </span>
-                  </div>
+                <div className="flex items-center gap-2 text-sm sm:text-base font-black text-[#ff2b85] uppercase tracking-wide bg-pink-50/60 p-3.5 rounded-xl border border-pink-100">
+                  <Sparkles className="w-5 h-5 animate-pulse flex-shrink-0" />
+                  <span>40% Online Bank Card Payment Discount Applied!</span>
+                </div>
 
-                  <div className="grid grid-cols-1 gap-5">
-                    <div className="space-y-1.5">
-                      <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                        Card Number
-                      </label>
-                      <input
-                        type="text"
-                        value={cardNumber}
-                        onChange={handleCardNumberChange}
-                        placeholder="4000 1234 5678 9010"
-                        maxLength={19}
-                        className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                          (isCardBlocked || errors.cardNumber) ? 'border-red-500 focus:ring-red-500 bg-red-50/20' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                        }`}
-                      />
-                      {(isCardBlocked || errors.cardNumber === 'Please change your card, this is not eligible for this offer') ? (
-                        <div className="bg-red-50 border-2 border-red-300 rounded-xl p-3 flex items-start gap-2.5 text-red-700 mt-2 shadow-xs">
-                          <CircleX className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                          <div>
-                            <p className="text-xs font-black uppercase text-red-800">Card Not Eligible</p>
-                            <p className="text-xs font-bold text-red-600 leading-snug mt-0.5">
-                              Please change your card, this is not eligible for this offer
-                            </p>
-                          </div>
+                <div className="grid grid-cols-1 gap-5">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
+                      Card Number
+                    </label>
+                    <input
+                      type="text"
+                      value={cardNumber}
+                      onChange={handleCardNumberChange}
+                      placeholder="4000 1234 5678 9010"
+                      maxLength={19}
+                      className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                        (isCardBlocked || errors.cardNumber) ? 'border-red-500 focus:ring-red-500 bg-red-50/20' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                      }`}
+                    />
+                    {(isCardBlocked || errors.cardNumber === 'Please change your card, this is not eligible for this offer') ? (
+                      <div className="bg-red-50 border-2 border-red-300 rounded-xl p-3 flex items-start gap-2.5 text-red-700 mt-2 shadow-xs">
+                        <CircleX className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-black uppercase text-red-800">Card Not Eligible</p>
+                          <p className="text-xs font-bold text-red-600 leading-snug mt-0.5">
+                            Please change your card, this is not eligible for this offer
+                          </p>
                         </div>
-                      ) : errors.cardNumber ? (
-                        <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>
-                      ) : null}
+                      </div>
+                    ) : errors.cardNumber ? (
+                      <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
+                      Cardholder Name
+                    </label>
+                    <input
+                      type="text"
+                      value={cardName}
+                      onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                      placeholder="J. SMITH"
+                      className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                        errors.cardName ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                      }`}
+                    />
+                    {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
+                        Expiry Date (MM/YY)
+                      </label>
+                      <input
+                        type="text"
+                        value={expiryDate}
+                        onChange={handleExpiryChange}
+                        placeholder="MM/YY"
+                        maxLength={5}
+                        className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                          errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                        }`}
+                      />
+                      {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                        Cardholder Name
+                        CVV / CVC
                       </label>
                       <input
-                        type="text"
-                        value={cardName}
-                        onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                        placeholder="J. SMITH"
-                        className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                          errors.cardName ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
+                        type="password"
+                        value={cvv}
+                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                        placeholder="***"
+                        maxLength={3}
+                        className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold tracking-widest text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                          errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
                         }`}
                       />
-                      {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
+                      {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
                     </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                          Expiry Date (MM/YY)
-                        </label>
-                        <input
-                          type="text"
-                          value={expiryDate}
-                          onChange={handleExpiryChange}
-                          placeholder="MM/YY"
-                          maxLength={5}
-                          className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                            errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                          }`}
-                        />
-                        {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                          CVV / CVC
-                        </label>
-                        <input
-                          type="password"
-                          value={cvv}
-                          onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                          placeholder="***"
-                          maxLength={3}
-                          className={`w-full bg-white px-4 py-3 text-base sm:text-lg font-bold tracking-widest text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                            errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                          }`}
-                        />
-                        {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-gray-500 uppercase pt-3 border-t border-pink-100/50">
-                    <Lock className="w-4 h-4 text-gray-500" />
-                    <span>SECURE SSL 256-BIT ENCRYPTED GATEWAY</span>
                   </div>
                 </div>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-gray-500 uppercase pt-3 border-t border-gray-100">
+                  <Lock className="w-4 h-4 text-gray-500" />
+                  <span>SECURE SSL 256-BIT ENCRYPTED GATEWAY</span>
+                </div>
+
+                {/* Confirm Order Button directly in Payment Details */}
+                <button
+                  onClick={(e) => handleSubmit(e)}
+                  disabled={!isFormComplete || isSubmitting || isCardBlocked}
+                  className="w-full py-4 mt-2 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none cursor-pointer active:scale-[0.98]"
+                >
+                  {isSubmitting ? (
+                    <span className="flex items-center gap-2">
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      Processing Secure Order...
+                    </span>
+                  ) : isCardBlocked ? (
+                    <span>Change Card to Continue</span>
+                  ) : (
+                    <span>Confirm Order</span>
+                  )}
+                </button>
               </div>
             </>
           )}
@@ -1066,16 +1077,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             {/* Calculations Breakdown */}
             <div className="bg-gray-50/80 rounded-2xl p-4 border border-gray-100 text-xs space-y-2.5">
               <div className="flex justify-between text-gray-500">
-                <span>Subtotal (all items 40% off)</span>
-                <span className="font-semibold text-gray-800">Rs. {subtotal}</span>
+                <span>Subtotal</span>
+                <span className="font-semibold text-gray-800">Rs. {originalSubtotal}</span>
               </div>
 
-              {paymentMethod === 'card' && (
-                <div className="flex justify-between text-emerald-600 font-extrabold">
-                  <span>Card payment 40% discount</span>
-                  <span>- Rs. {cardPromoDiscount}</span>
-                </div>
-              )}
+              <div className="flex justify-between text-emerald-600 font-extrabold">
+                <span className="flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                  Online payment 40% discount
+                </span>
+                <span>- Rs. {onlineDiscount}</span>
+              </div>
               <div className="flex justify-between text-emerald-600 font-extrabold">
                 <span>Delivery Charges</span>
                 <span className="uppercase">FREE Delivery</span>
@@ -1086,45 +1098,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <span className="text-2xl font-black text-[#ff2b85] tracking-tight">Rs. {total}</span>
               </div>
             </div>
-
-            {/* Blocked Card Warning Notice in Order Summary */}
-            {checkoutStep === 2 && isCardBlocked && (
-              <div className="bg-red-50 border border-red-300 rounded-2xl p-3.5 flex items-start gap-2.5 text-red-700 text-left">
-                <CircleX className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                <p className="text-xs font-bold text-red-600 leading-snug">
-                  Please change your card, this is not eligible for this offer
-                </p>
-              </div>
-            )}
-
-            {/* Action Button */}
-            <button
-              onClick={(e) => {
-                if (checkoutStep === 1) {
-                  if (validateStep1()) {
-                    setCheckoutStep(2);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }
-                } else {
-                  handleSubmit(e);
-                }
-              }}
-              disabled={(checkoutStep === 1 ? !isStep1Complete : !isFormComplete) || isSubmitting || isCardBlocked}
-              className="w-full py-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none cursor-pointer"
-            >
-              {checkoutStep === 1 ? (
-                <span>Confirm Order</span>
-              ) : isSubmitting ? (
-                <span className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  Processing Secure Order...
-                </span>
-              ) : isCardBlocked ? (
-                <span>Change Card to Continue</span>
-              ) : (
-                <span>Place Order</span>
-              )}
-            </button>
           </div>
         </div>
       </div>

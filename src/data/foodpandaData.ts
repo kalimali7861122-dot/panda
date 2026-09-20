@@ -11,6 +11,7 @@ import { OPTP_RESTAURANT } from './optpMenu';
 import { SWEET_CREME_RESTAURANT } from "./sweetCremeMenu";
 import { FOURTEENTH_STREET_PIZZA_RESTAURANT } from "./fourteenthStreetPizzaMenu";
 import { LAYERS_RESTAURANT } from "./layersMenu";
+import { PAPA_JOHNS_RESTAURANT } from "./papaJohnsMenu";
 
 export const CUISINES_DATA: Cuisine[] = [
   { id: '86', name: 'Fast Food', image: 'https://images.deliveryhero.io/image/foodpanda/cuisine-images/pk/86.png', code: '86' },
@@ -285,6 +286,7 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
   LAYERS_RESTAURANT,
   SWEET_CREME_RESTAURANT,
   FOURTEENTH_STREET_PIZZA_RESTAURANT,
+  PAPA_JOHNS_RESTAURANT,
   TIMMYS_RESTAURANT,
   OPTP_RESTAURANT,
   KFC_RESTAURANT,
@@ -2249,25 +2251,6 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
       { id: 'sv-2', name: 'Chicken Roast Leg Piece', description: 'Crispy spiced marinated chicken roast.', price: 340, category: 'Sides', popular: true },
       { id: 'sv-3', name: 'Savour Zarda Sweet Rice', description: 'Traditional sweetened saffron rice with nuts and gulab jamun.', price: 210, category: 'Desserts' },
       { id: 'sv-4', name: 'Extra Shami Kebab', description: 'Authentic Savour beef shami kebab.', price: 90, category: 'Sides' }
-    ]
-  },
-  {
-    id: 'kx63',
-    name: 'S A Home Foods',
-    slug: 's-a-home-foods-kx63',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/kx63-listing.jpg?width=400&height=225',
-    rating: 4.8,
-    reviewCount: 'New',
-    deliveryTime: 'From 15 min',
-    priceRange: '$',
-    cuisines: ['Pakistani', 'Home Food'],
-    deliveryFee: 0,
-    originalDeliveryFee: 69,
-    freeDeliveryFirstOrder: true,
-    isNew: true,
-    address: 'Islamabad',
-    menu: [
-      { id: 'sah-1', name: 'Aloo Qeema with 2 Chapati', description: 'Homestyle minced meat and potato curry with soft chapatis.', price: 420, category: 'Home Meals', popular: true }
     ]
   },
   {
