@@ -1,15 +1,33 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { getAuth, signInAnonymously } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import appletConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || undefined);
+// Dedicated active Firestore database for this application
+export const ACTIVE_PROJECT_ID = 'ai-studio-applet-webapp-604f3';
+export const ACTIVE_DATABASE_ID = 'ai-studio-panda-751a8e9a-763a-4ec8-9ad1-14a45351c9c0';
+
+const env = ((import.meta as unknown as { env?: Record<string, string> }).env) || {};
+
+const firebaseConfig = {
+  projectId: env.VITE_FIREBASE_PROJECT_ID || appletConfig.projectId || ACTIVE_PROJECT_ID,
+  appId: env.VITE_FIREBASE_APP_ID || appletConfig.appId || "1:834477836116:web:3955dd2cfe0e7b073daac1",
+  apiKey: env.VITE_FIREBASE_API_KEY || appletConfig.apiKey || "AIzaSyAB7sjhdjjoO_ja2TrEkKxuNbij6M-3ZkI",
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || appletConfig.authDomain || "ai-studio-applet-webapp-604f3.firebaseapp.com",
+  firestoreDatabaseId: env.VITE_FIREBASE_DATABASE_ID || appletConfig.firestoreDatabaseId || ACTIVE_DATABASE_ID,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || appletConfig.storageBucket || "ai-studio-applet-webapp-604f3.firebasestorage.app",
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || appletConfig.messagingSenderId || "834477836116",
+  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || appletConfig.measurementId || "",
+};
+
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+// Strictly connect only to the new active database
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || ACTIVE_DATABASE_ID);
 export const auth = getAuth(app);
 
-// Ensure anonymous authentication for seamless checkout
+// Attempt anonymous authentication gracefully if enabled in Firebase Console
 signInAnonymously(auth).catch((error) => {
-  console.error("Anonymous auth error:", error);
+  if (error?.code !== 'auth/admin-restricted-operation') {
+    console.warn("Anonymous auth skipped or not configured:", error?.message || error);
+  }
 });
-
-

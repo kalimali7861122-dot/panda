@@ -526,7 +526,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
     try {
       if (!auth.currentUser) {
-        await signInAnonymously(auth);
+        try {
+          await signInAnonymously(auth);
+        } catch {
+          // Anonymous auth is optional if rules allow open access
+        }
       }
       await setDoc(doc(db, 'orders', orderId), orderDoc);
 

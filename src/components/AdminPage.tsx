@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { db } from '../lib/firebase';
+import { db, ACTIVE_DATABASE_ID } from '../lib/firebase';
 import { 
   collection, 
   query, 
@@ -1128,7 +1128,11 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
             <div>
                 <h1 className="text-3xl font-black italic text-[#1e1c4e] uppercase tracking-tighter">Admin Dashboard</h1>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200" title={`Connected to Firestore: ${ACTIVE_DATABASE_ID}`}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>DB: {ACTIVE_DATABASE_ID.slice(0, 16)}...</span>
+                    </span>
                     {filteredSearchOrders !== null ? (
                         <p className="text-[10px] text-[#ff2b85] font-black uppercase tracking-widest flex items-center gap-1.5">
                             <span className="bg-[#ff2b85] text-white px-1.5 py-0.5 rounded">SEARCH</span>

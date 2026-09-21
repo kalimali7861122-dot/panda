@@ -1,12 +1,12 @@
 {
-  "projectId": "gen-lang-client-0565397110",
-  "appId": "1:694728230180:web:1b6f9b26aa44105138dfb1",
-  "apiKey": "AIzaSyADpMfJb44CM2w-SJHmD-9LfqyRYBpybMw",
-  "authDomain": "gen-lang-client-0565397110.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-foodpandahomepag-68d57c58-3070-4ee6-97ed-bddc0a7ea9c5",
-  "storageBucket": "gen-lang-client-0565397110.firebasestorage.app",
-  "messagingSenderId": "694728230180",
+  "projectId": "ai-studio-applet-webapp-604f3",
+  "appId": "1:834477836116:web:3955dd2cfe0e7b073daac1",
+  "apiKey": "AIzaSyAB7sjhdjjoO_ja2TrEkKxuNbij6M-3ZkI",
+  "authDomain": "ai-studio-applet-webapp-604f3.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-panda-751a8e9a-763a-4ec8-9ad1-14a45351c9c0",
+  "storageBucket": "ai-studio-applet-webapp-604f3.firebasestorage.app",
+  "messagingSenderId": "834477836116",
   "measurementId": "",
-  "oAuthClientId": "694728230180-a5ati7a1072hkn27l44edeb452d0i328.apps.googleusercontent.com",
+  "oAuthClientId": "834477836116-nte9rsavglsqgegdij49bp7ok9fnq1nv.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
