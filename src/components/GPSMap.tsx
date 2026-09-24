@@ -336,12 +336,12 @@ export const GPSMap: React.FC<GPSMapProps> = ({ selectedCity, searchQuery, onCon
       )}
 
       {/* Interactive Map Iframe Container with fixed center marker design */}
-      <div className="w-full h-48 sm:h-52 rounded-xl overflow-hidden relative border border-gray-200/80 bg-gray-100 shadow-sm">
+      <div className="w-full h-48 sm:h-52 rounded-xl overflow-hidden relative border border-gray-200/80 bg-gray-100 shadow-sm hidden">
         <iframe
           ref={iframeRef}
           srcDoc={mapHtmlSrcDoc}
           title="GPS Map Center Pin"
-          className="w-full h-full border-none"
+          className="w-full h-full border-none hidden"
           sandbox="allow-scripts"
         />
 
