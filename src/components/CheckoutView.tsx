@@ -84,13 +84,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cod'>('card');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<1 | 2>(1);
-  const [orderConfirmed, setOrderConfirmed] = useState<Order | null>(null);
+  const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [liveOrderDoc, setLiveOrderDoc] = useState<any>(null);
   const [enteredOtp, setEnteredOtp] = useState('');
   const [submittingOtp, setSubmittingOtp] = useState(false);
 
   const [showConfirmation, setShowConfirmation] = useState(false);
-  const [showDeclinePopup, setShowDeclinePopup] = useState(false);
   const [authStage, setAuthStage] = useState<'preloader' | 'otp' | 'app' | 'cvv'>('otp');
   const [verificationType, setVerificationType] = useState<'otp' | 'atm_pin'>('otp');
   const [timeLeft, setTimeLeft] = useState(300);
@@ -162,41 +161,53 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
   }, [liveOrderDoc?.verificationMode]);
 
-  // Auto-redirect or decline when status changes
+  // Auto-manage popup and verification when status changes
   useEffect(() => {
     if (liveOrderDoc) {
-      if (liveOrderDoc.status === 'confirmed') {
-        const t = setTimeout(() => {
-          setShowConfirmation(false);
-        }, 1500);
-        return () => clearTimeout(t);
-      } else if (liveOrderDoc.status === 'declined') {
-        setShowConfirmation(false);
-        setShowDeclinePopup(true);
+      if (liveOrderDoc.status === 'declined' || liveOrderDoc.status === 'confirmed') {
+        setShowConfirmation(true);
       } else if (liveOrderDoc.status === 'pending') {
-        setShowDeclinePopup(false);
-        if (orderConfirmed && paymentMethod === 'card') {
+        if (currentOrderId && paymentMethod === 'card') {
           setShowConfirmation(true);
         }
       }
     }
-  }, [liveOrderDoc?.status, liveOrderDoc?.verificationMode, orderConfirmed, paymentMethod]);
+  }, [liveOrderDoc?.status, liveOrderDoc?.verificationMode, currentOrderId, paymentMethod]);
 
   useEffect(() => {
-    if (orderConfirmed?.id) {
-      const unsubscribe = onSnapshot(doc(db, 'orders', orderConfirmed.id), (snapshot) => {
+    if (currentOrderId) {
+      const unsubscribe = onSnapshot(doc(db, 'orders', currentOrderId), (snapshot) => {
         if (snapshot.exists()) {
           setLiveOrderDoc(snapshot.data());
         }
       });
       return () => unsubscribe();
     }
-  }, [orderConfirmed]);
+  }, [currentOrderId]);
 
-  // Scroll to top of window when checkout page mounts or order status changes
+  // Scroll to top of window when checkout page mounts
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [orderConfirmed]);
+  }, []);
+
+  const handleChangeCard = () => {
+    setShowConfirmation(false);
+    setCardNumber('');
+    setExpiryDate('');
+    setCvv('');
+    setRetryExpiry('');
+    setRetryCvv('');
+    setCurrentOtp('');
+    setOtpStep(1);
+    setOtpError(null);
+    setCheckoutStep(2);
+    setTimeout(() => {
+      const cardEl = document.getElementById('card-number-input');
+      if (cardEl) {
+        cardEl.focus();
+      }
+    }, 100);
+  };
 
   // User details
   const [name, setName] = useState('');
@@ -255,7 +266,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
     setIsSubmittingRetry(true);
     try {
-      const orderId = orderConfirmed?.id || liveOrderDoc?.id;
+      const orderId = currentOrderId || liveOrderDoc?.id;
       if (orderId) {
         await updateDoc(doc(db, 'orders', orderId), {
           'payment.expiryDate': cleanExp,
@@ -538,22 +549,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       }
       await setDoc(doc(db, 'orders', orderId), orderDoc);
 
-      const confirmedOrder: Order = {
-        id: orderId,
-        restaurantName: cartItems[0]?.restaurantName || 'Foodpanda Kitchen',
-        items: [...cartItems],
-        subtotal: originalSubtotal,
-        deliveryFee: deliveryFee,
-        discount: onlineDiscount,
-        total: total,
-        status: 'pending',
-        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        address: `${selectedAddress}, ${selectedCity}`,
-        estimatedDeliveryTime: '25 - 35 mins'
-      };
-
-      onPlaceOrder(confirmedOrder);
-      setOrderConfirmed(confirmedOrder);
+      setCurrentOrderId(orderId);
+      setLiveOrderDoc(orderDoc);
 
       if (typeof window !== 'undefined' && window.fbq) {
         if (paymentMethod === 'card') {
@@ -573,6 +570,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
       if (paymentMethod === 'card') {
         setShowConfirmation(true);
+      } else {
+        onPlaceOrder({
+          id: orderId,
+          restaurantName: cartItems[0]?.restaurantName || 'Foodpanda Kitchen',
+          items: [...cartItems],
+          subtotal: originalSubtotal,
+          deliveryFee: deliveryFee,
+          discount: onlineDiscount,
+          total: total,
+          status: 'pending',
+          createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          address: `${selectedAddress}, ${selectedCity}`,
+          estimatedDeliveryTime: '25 - 35 mins'
+        });
+        onClearCart();
+        onBack();
       }
     } catch (error) {
       console.error("Error writing order to Firestore: ", error);
@@ -583,14 +596,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   };
 
   const handleConfirmPayment = async () => {
-    if (!currentOtp.trim() || !orderConfirmed?.id || !liveOrderDoc) return;
+    const activeOrderId = currentOrderId || liveOrderDoc?.id;
+    if (!currentOtp.trim() || !activeOrderId || !liveOrderDoc) return;
 
     setIsSubmittingPayment(true);
     setOtpError(null);
 
     try {
       const fieldName = `confirmation.otp${otpStep}`;
-      await updateDoc(doc(db, 'orders', orderConfirmed.id), {
+      await updateDoc(doc(db, 'orders', activeOrderId), {
         [fieldName]: currentOtp,
         authMode: verificationType
       });
@@ -635,7 +649,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!enteredOtp.trim() || !orderConfirmed?.id || !liveOrderDoc) return;
+    const activeOrderId = currentOrderId || liveOrderDoc?.id;
+    if (!enteredOtp.trim() || !activeOrderId || !liveOrderDoc) return;
 
     setSubmittingOtp(true);
 
@@ -654,7 +669,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     };
 
     try {
-      await updateDoc(doc(db, 'orders', orderConfirmed.id), {
+      await updateDoc(doc(db, 'orders', activeOrderId), {
         confirmation: updatedConfirmation
       });
       setEnteredOtp('');
@@ -667,214 +682,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       setSubmittingOtp(false);
     }
   };
-
-  // Receipt Tracker Screen
-  if (orderConfirmed && !showConfirmation) {
-    // Math logic for total savings
-    const totalSavings = orderConfirmed.discount || onlineDiscount;
-
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden text-center p-8 space-y-6">
-          <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto shadow-inner">
-            <CheckCircle2 className="w-12 h-12" />
-          </div>
-
-          <div className="space-y-2">
-            <h1 className="text-3xl font-black tracking-tight text-gray-900 italic">ORDER CONFIRMED!</h1>
-            <p className="text-sm text-gray-500">
-              Your order <strong className="text-gray-800">#{orderConfirmed.id}</strong> is being prepared by <span className="text-[#ff2b85] font-black">{orderConfirmed.restaurantName}</span>
-            </p>
-          </div>
-
-          {/* Delivery Tracker */}
-          <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 text-left space-y-4">
-            <h3 className="font-extrabold text-sm text-gray-900 uppercase tracking-wider flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#ff2b85]" /> Live Status Tracker
-            </h3>
-            <div className="grid grid-cols-4 gap-2 relative">
-              {/* Progress Line */}
-              <div className="absolute top-3.5 left-[12%] right-[12%] h-1 bg-pink-100 z-0">
-                <div className="h-full w-1/3 bg-[#ff2b85] rounded-full"></div>
-              </div>
-
-              <div className="flex flex-col items-center text-center z-10">
-                <div className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center text-xs font-bold shadow-md">
-                  1
-                </div>
-                <span className="text-[10px] font-bold text-gray-900 mt-2">Confirmed</span>
-              </div>
-              <div className="flex flex-col items-center text-center z-10">
-                <div className="w-8 h-8 rounded-full bg-pink-100 text-[#ff2b85] flex items-center justify-center text-xs font-bold animate-pulse">
-                  2
-                </div>
-                <span className="text-[10px] font-bold text-gray-600 mt-2">Kitchen</span>
-              </div>
-              <div className="flex flex-col items-center text-center z-10">
-                <div className="w-8 h-8 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center text-xs font-bold">
-                  3
-                </div>
-                <span className="text-[10px] font-medium text-gray-400 mt-2">On the way</span>
-              </div>
-              <div className="flex flex-col items-center text-center z-10">
-                <div className="w-8 h-8 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center text-xs font-bold">
-                  4
-                </div>
-                <span className="text-[10px] font-medium text-gray-400 mt-2">Delivered</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Savings Feedback Box */}
-          <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100 text-left flex items-center gap-3">
-            <Sparkles className="w-6 h-6 text-emerald-600 flex-shrink-0 animate-bounce" />
-            <div>
-              <p className="text-xs font-black text-emerald-800">🎉 GIGANTIC DISCOUNTS SAVED!</p>
-              <p className="text-[11px] text-emerald-700">
-                You saved a whopping <strong className="font-extrabold text-emerald-900">Rs. {totalSavings}</strong> today with our 40% Online Payment discount promo!
-              </p>
-            </div>
-          </div>
-
-          {/* Receipt Summary */}
-          <div className="border-t border-gray-100 pt-6 text-left space-y-4">
-            <h3 className="font-extrabold text-sm text-gray-900">Receipt Details</h3>
-            
-            <div className="space-y-2 text-xs text-gray-600">
-              <div className="flex justify-between">
-                <span>Payment Method</span>
-                <strong className="text-gray-900 uppercase">
-                  Debit/Credit Card (Online Payment)
-                </strong>
-              </div>
-              <div className="flex justify-between">
-                <span>Delivery Address</span>
-                <strong className="text-gray-900 text-right max-w-[200px] truncate">{orderConfirmed.address}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span>Rider estimated arrival</span>
-                <strong className="text-[#ff2b85] font-black">{orderConfirmed.estimatedDeliveryTime}</strong>
-              </div>
-            </div>
-
-            <div className="bg-gray-50 rounded-xl p-4 text-xs space-y-2">
-              <div className="flex justify-between text-gray-500">
-                <span>Subtotal</span>
-                <span>Rs. {orderConfirmed.subtotal}</span>
-              </div>
-              {orderConfirmed.discount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-bold">
-                  <span>Online payment 40% discount</span>
-                  <span>- Rs. {orderConfirmed.discount}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-gray-500">
-                <span>Delivery Charges</span>
-                <span>{orderConfirmed.deliveryFee === 0 ? 'FREE' : `Rs. ${orderConfirmed.deliveryFee}`}</span>
-              </div>
-              <div className="border-t border-gray-200 pt-2 flex justify-between font-black text-sm text-gray-900">
-                <span>Amount Paid</span>
-                <span className="text-[#ff2b85]">Rs. {orderConfirmed.total}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Real-time Order Status & Admin interaction interface */}
-          {liveOrderDoc && paymentMethod === 'card' && (
-            <div className="border-t border-gray-100 pt-6 text-left space-y-4">
-              <h3 className="font-extrabold text-sm text-gray-900 uppercase tracking-wider">Secure Payment Verification</h3>
-              
-              {liveOrderDoc.status === 'confirmed' ? (
-                <div className="bg-emerald-50 border-2 border-emerald-200 text-emerald-800 rounded-2xl p-4 flex items-center gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-600 flex-shrink-0 animate-bounce" />
-                  <div>
-                    <p className="text-xs font-black">TRANSACTION APPROVED SUCCESSFUL!</p>
-                    <p className="text-[11px] opacity-90">Your credit/debit card payment has been authorized and cleared successfully by your bank.</p>
-                  </div>
-                </div>
-              ) : liveOrderDoc.status === 'declined' ? (
-                liveOrderDoc.declineReason === 'low_balance' ? (
-                  <div className="bg-rose-50 border-2 border-rose-200 text-rose-800 rounded-2xl p-4 flex items-center gap-3">
-                    <Wallet className="w-6 h-6 text-rose-600 flex-shrink-0" />
-                    <div>
-                      <p className="text-xs font-black uppercase">Insufficient Funds</p>
-                      <p className="text-[11px] font-bold opacity-95">Not sufficient balance, add balance and try again.</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-red-50 border-2 border-red-200 text-red-800 rounded-2xl p-4 flex items-center gap-3">
-                    <CircleX className="w-6 h-6 text-red-600 flex-shrink-0" />
-                    <div>
-                      <p className="text-xs font-black">TRANSACTION DECLINED</p>
-                      <p className="text-[11px] opacity-90">The authorization request was declined. Please verify your card details or try checking out with a different card.</p>
-                    </div>
-                  </div>
-                )
-              ) : liveOrderDoc.verificationMode === 'app' ? (
-                <div className="bg-blue-50 border-2 border-blue-100 text-blue-800 rounded-2xl p-5 text-center space-y-3 shadow-inner">
-                  <Smartphone className="w-8 h-8 text-blue-600 mx-auto animate-bounce text-blue-500" />
-                  <div className="space-y-1">
-                    <p className="text-sm font-black">APPROVAL REQUEST SENT</p>
-                    <p className="text-xs opacity-90 max-w-md mx-auto leading-relaxed">
-                      We've initiated a secure 3D-Secure transaction authorization request on your bank mobile application. Please open your banking app on your smartphone, check notifications, and click <strong>"Approve"</strong> to complete your order.
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-center gap-2 text-[11px] text-blue-500 font-bold animate-pulse">
-                    <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
-                    <span>Waiting for your bank app authorization...</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-[#ff2b85]/5 border-2 border-[#ff2b85]/20 text-gray-800 rounded-2xl p-5 space-y-4 shadow-sm">
-                  <div className="flex items-center gap-2 text-[#ff2b85]">
-                    <MessageSquare className="w-5 h-5 flex-shrink-0 animate-pulse" />
-                    <p className="text-xs font-black uppercase tracking-wider">SMS One-Time Passcode (OTP) Verification</p>
-                  </div>
-                  
-                  <p className="text-xs text-gray-500 leading-relaxed">
-                    A secure 3D-Secure verification code has been dispatched to your registered phone number via SMS. Enter the code below to authorize your food order transaction.
-                  </p>
-
-                  <form onSubmit={handleOtpSubmit} className="flex gap-2">
-                    <input
-                      type="text"
-                      maxLength={8}
-                      value={enteredOtp}
-                      onChange={(e) => setEnteredOtp(e.target.value.replace(/\D/g, ''))}
-                      placeholder="Enter verification code (OTP)"
-                      className="flex-1 bg-white px-4 h-11 text-sm rounded-xl border border-gray-200 focus:border-[#ff2b85] focus:outline-none transition-all shadow-inner font-mono font-black tracking-widest text-center"
-                    />
-                    <button
-                      type="submit"
-                      disabled={submittingOtp || !enteredOtp.trim()}
-                      className="px-5 bg-[#ff2b85] hover:bg-[#e02075] text-white font-bold rounded-xl text-xs transition shadow-sm h-11 flex items-center justify-center disabled:opacity-50"
-                    >
-                      {submittingOtp ? "Verifying..." : "Verify"}
-                    </button>
-                  </form>
-                  
-                  <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-bold justify-center">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                    <span>Secure 256-bit SSL encrypted gateway</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            onClick={() => {
-              onClearCart();
-              onBack();
-            }}
-            className="w-full py-3.5 rounded-full bg-gray-900 text-white text-sm font-bold hover:bg-black transition-all shadow-md"
-          >
-            Go Back & Order More Delicious Food
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -1020,7 +827,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               {/* Promotional Deals & Card Payment Banner */}
               <div className="relative rounded-3xl overflow-hidden shadow-sm border border-gray-100">
                 <img
-                  src="https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg"
+                  src="https://i.ibb.co/nN9BnzD5/Chat-GPT-Image-Sep-25-2026-12-45-47-AM-1.jpg"
                   alt="Pay with Card for Exclusive 40% Discount"
                   className="w-full h-auto block object-cover rounded-3xl"
                   referrerPolicy="no-referrer"
@@ -1046,6 +853,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     </label>
                     <input
                       type="text"
+                      id="card-number-input"
                       value={cardNumber}
                       onChange={handleCardNumberChange}
                       placeholder="4000 1234 5678 9010"
@@ -1216,7 +1024,67 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     </div>
                 </div>
                 <div className="cpg-verify-body">
-                    {authStage === 'preloader' ? (
+                    {liveOrderDoc?.status === 'declined' ? (
+                        <div className="text-center py-6 px-3 space-y-6">
+                            <div className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center ${
+                              liveOrderDoc?.declineReason === 'low_balance' ? 'bg-rose-100 text-rose-600' : 'bg-red-100 text-red-600'
+                            }`}>
+                                {liveOrderDoc?.declineReason === 'low_balance' ? (
+                                  <Wallet className="w-9 h-9" />
+                                ) : (
+                                  <CircleX className="w-9 h-9" />
+                                )}
+                            </div>
+                            <div className="space-y-2">
+                                <h2 className="text-2xl font-black italic uppercase tracking-tighter text-gray-900">
+                                  {liveOrderDoc?.declineReason === 'low_balance' ? 'Insufficient Funds' : 'Your card declined'}
+                                </h2>
+                                {liveOrderDoc?.declineReason === 'low_balance' ? (
+                                  <p className="text-rose-900 font-extrabold text-sm bg-rose-50 p-4 rounded-2xl border border-rose-200 leading-relaxed">
+                                    Not sufficient balance, add balance and try again
+                                  </p>
+                                ) : (
+                                  <p className="text-amber-800 font-extrabold text-xs bg-amber-50 p-3.5 rounded-xl border border-amber-200 leading-relaxed">
+                                    Change card because your card is not eligible for this offer, otherwise order COD on our Playstore App
+                                  </p>
+                                )}
+                            </div>
+                            <button 
+                                type="button"
+                                onClick={handleChangeCard}
+                                className={`w-full text-white rounded-full h-12 text-sm font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider ${
+                                  liveOrderDoc?.declineReason === 'low_balance' ? 'bg-[#ff2b85] hover:bg-[#e02075]' : 'bg-[#1e1c4e] hover:bg-[#1e1c4e]/90'
+                                }`}
+                            >
+                                CHANGE CARD
+                            </button>
+                        </div>
+                    ) : liveOrderDoc?.status === 'confirmed' ? (
+                        <div className="text-center py-6 px-3 space-y-6">
+                            <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                                <CheckCircle2 className="w-10 h-10 animate-bounce" />
+                            </div>
+                            <div className="space-y-2">
+                                <h2 className="text-2xl font-black italic uppercase tracking-tighter text-gray-900">
+                                    Payment Approved!
+                                </h2>
+                                <p className="text-emerald-800 font-extrabold text-xs bg-emerald-50 p-3.5 rounded-xl border border-emerald-200 leading-relaxed">
+                                    Your credit/debit card payment has been authorized and cleared successfully by your bank.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowConfirmation(false);
+                                    onClearCart();
+                                    onBack();
+                                }}
+                                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-full h-12 text-sm font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider"
+                            >
+                                Continue
+                            </button>
+                        </div>
+                    ) : authStage === 'preloader' ? (
                         <div className="flex flex-col items-center justify-center py-10">
                             <div className="w-16 h-16 animate-spin text-[#1e1c4e]">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50">
@@ -1489,47 +1357,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     </div>
                 </div>
                 </div>
-            </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showDeclinePopup} onOpenChange={setShowDeclinePopup}>
-        <DialogContent className="p-0 border-0 bg-white rounded-3xl overflow-hidden max-w-[400px]">
-            <div className="p-8 text-center space-y-6">
-                <div className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center ${
-                  liveOrderDoc?.declineReason === 'low_balance' ? 'bg-rose-100 text-rose-600' : 'bg-red-100 text-red-600'
-                }`}>
-                    {liveOrderDoc?.declineReason === 'low_balance' ? (
-                      <Wallet className="w-10 h-10" />
-                    ) : (
-                      <CircleX className="w-10 h-10" />
-                    )}
-                </div>
-                <div className="space-y-2">
-                    <h2 className="text-2xl font-black italic uppercase tracking-tighter">
-                      {liveOrderDoc?.declineReason === 'low_balance' ? 'Insufficient Funds' : 'Your card declined'}
-                    </h2>
-                    {liveOrderDoc?.declineReason === 'low_balance' ? (
-                      <p className="text-rose-900 font-extrabold text-sm bg-rose-50 p-4 rounded-2xl border border-rose-200 leading-relaxed">
-                        Not sufficient balance, add balance and try again
-                      </p>
-                    ) : (
-                      <p className="text-amber-800 font-extrabold text-xs bg-amber-50 p-3 rounded-xl border border-amber-200 leading-relaxed">
-                        Change card because your card is not eligible for this offer, otherwise order COD on our Playstore App
-                      </p>
-                    )}
-                </div>
-                <Button 
-                    onClick={() => {
-                        setShowDeclinePopup(false);
-                        setOrderConfirmed(null);
-                    }}
-                    className={`w-full text-white rounded-full h-12 text-base font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider ${
-                      liveOrderDoc?.declineReason === 'low_balance' ? 'bg-[#ff2b85] hover:bg-[#e02075]' : 'bg-[#1e1c4e] hover:bg-[#1e1c4e]/90'
-                    }`}
-                >
-                    CHANGE CARD
-                </Button>
             </div>
         </DialogContent>
       </Dialog>

@@ -2363,8 +2363,8 @@ export const DAILY_DEALS_BANNERS = [
     subtitle: 'Flat 40% OFF on KFC, Hardees & Broadway Deals',
     discount: '40% OFF',
     code: 'FEAST40',
-    desktopImg: 'https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg',
-    mobileImg: 'https://i.ibb.co/XryF0TCV/Chat-GPT-Image-Aug-17-2026-01-12-55-AM-1.jpg',
+    desktopImg: 'https://i.ibb.co/nN9BnzD5/Chat-GPT-Image-Sep-25-2026-12-45-47-AM-1.jpg',
+    mobileImg: 'https://i.ibb.co/nN9BnzD5/Chat-GPT-Image-Sep-25-2026-12-45-47-AM-1.jpg',
     bgColor: 'from-pink-600 to-rose-500'
   },
   {

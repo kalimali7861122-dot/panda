@@ -492,6 +492,7 @@ export default function App() {
             });
           }
           setIsCartOpen(false);
+          setActiveOrder(null);
           window.history.pushState({}, '', '/checkout');
           window.dispatchEvent(new PopStateEvent('popstate'));
           setCurrentPage('checkout');
