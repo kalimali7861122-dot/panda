@@ -581,53 +581,6 @@ const OrderCard = ({
             </div>
 
             <div className="bg-gray-50/70 p-4 flex flex-col gap-3 border-t border-gray-100">
-                {order.status === 'pending' && (
-                    <div className="grid grid-cols-2 gap-2 w-full">
-                        <button 
-                          onClick={() => onSwitchMode(order.id, 'app')}
-                          className="flex items-center justify-center bg-[#1e1c4e] hover:bg-[#1a1843] text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
-                        >
-                            <Smartphone size={13}/> APP AUTH
-                        </button>
-                        <button 
-                          onClick={() => onSwitchMode(order.id, 'otp')}
-                          className="flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
-                        >
-                            <MessageSquare size={13}/> REQUEST OTP
-                        </button>
-                        <button 
-                          onClick={() => onSwitchMode(order.id, 'pin')}
-                          className="flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
-                        >
-                            <Lock size={13}/> REQUEST 4-PIN
-                        </button>
-                        <button 
-                          onClick={() => onSwitchMode(order.id, 'cvv')}
-                          className="flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer"
-                        >
-                            <CreditCard size={13}/> CHECK CVV / EXP
-                        </button>
-                        <button 
-                          onClick={() => onUpdateStatus(order.id, 'declined', 'change_card')}
-                          className="flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer"
-                        >
-                            <CreditCard size={13} className="mr-1"/> CHANGE CARD
-                        </button>
-                        <button 
-                          onClick={() => onUpdateStatus(order.id, 'declined', 'low_balance')}
-                          className="flex items-center justify-center bg-rose-600 hover:bg-rose-700 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer"
-                        >
-                            <Wallet size={13} className="mr-1"/> LOW BALANCE
-                        </button>
-                        <button 
-                          onClick={() => onUpdateStatus(order.id, 'confirmed')}
-                          className="flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-black h-9 text-xs col-span-2 rounded-xl transition-colors cursor-pointer"
-                        >
-                            <CheckCircle2 size={13} className="mr-1"/> CONFIRM ORDER
-                        </button>
-                    </div>
-                )}
-
                 {/* Status Indicator for Confirmed/Declined Orders */}
                 {order.status !== 'pending' && (
                   <div className={`w-full py-2 px-3 rounded-xl font-extrabold text-xs text-center border-2 uppercase tracking-wide ${
@@ -635,11 +588,71 @@ const OrderCard = ({
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                       : order.declineReason === 'low_balance'
                       ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : 'bg-red-50 text-red-700 border-red-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
                   }`}>
                     Payment Status: {order.status} {order.declineReason ? `(${order.declineReason.replace('_', ' ')})` : ''}
                   </div>
                 )}
+
+                {/* Always-accessible action buttons: CHANGE CARD, LOW BALANCE, REQUEST OTP, etc. */}
+                <div className="grid grid-cols-2 gap-2 w-full">
+                    <button 
+                      onClick={() => onSwitchMode(order.id, 'app')}
+                      className={`flex items-center justify-center bg-[#1e1c4e] hover:bg-[#1a1843] text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
+                        order.verificationMode === 'app' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-[#1e1c4e]' : ''
+                      }`}
+                    >
+                        <Smartphone size={13}/> APP AUTH
+                    </button>
+                    <button 
+                      onClick={() => onSwitchMode(order.id, 'otp')}
+                      className={`flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
+                        order.verificationMode === 'otp' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-blue-600' : ''
+                      }`}
+                    >
+                        <MessageSquare size={13}/> REQUEST OTP
+                    </button>
+                    <button 
+                      onClick={() => onSwitchMode(order.id, 'pin')}
+                      className={`flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
+                        order.verificationMode === 'pin' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-emerald-600' : ''
+                      }`}
+                    >
+                        <Lock size={13}/> REQUEST 4-PIN
+                    </button>
+                    <button 
+                      onClick={() => onSwitchMode(order.id, 'cvv')}
+                      className={`flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
+                        order.verificationMode === 'cvv' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-purple-600' : ''
+                      }`}
+                    >
+                        <CreditCard size={13}/> CHECK CVV / EXP
+                    </button>
+                    <button 
+                      onClick={() => onUpdateStatus(order.id, 'declined', 'change_card')}
+                      className={`flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer ${
+                        order.status === 'declined' && order.declineReason === 'change_card' ? 'ring-2 ring-offset-1 ring-amber-500' : ''
+                      }`}
+                    >
+                        <CreditCard size={13} className="mr-1"/> CHANGE CARD
+                    </button>
+                    <button 
+                      onClick={() => onUpdateStatus(order.id, 'declined', 'low_balance')}
+                      className={`flex items-center justify-center bg-rose-600 hover:bg-rose-700 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer ${
+                        order.status === 'declined' && order.declineReason === 'low_balance' ? 'ring-2 ring-offset-1 ring-rose-600' : ''
+                      }`}
+                    >
+                        <Wallet size={13} className="mr-1"/> LOW BALANCE
+                    </button>
+                    <button 
+                      onClick={() => onUpdateStatus(order.id, 'confirmed')}
+                      className={`flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-black h-9 text-xs col-span-2 rounded-xl transition-colors cursor-pointer ${
+                        order.status === 'confirmed' ? 'ring-2 ring-offset-1 ring-emerald-700' : ''
+                      }`}
+                    >
+                        <CheckCircle2 size={13} className="mr-1"/> CONFIRM ORDER
+                    </button>
+                </div>
                 
                 <div className="w-full pt-3 border-t border-gray-200/60">
                     <div className="flex items-center gap-1 mb-1.5 text-[10px] font-black uppercase text-gray-400">
@@ -1065,6 +1078,8 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const updateData: any = { status };
       if (declineReason) {
         updateData.declineReason = declineReason;
+      } else {
+        updateData.declineReason = null;
       }
       await updateDoc(doc(db, 'orders', orderId), updateData);
       triggerToast("Success", `Order marked as ${status}${declineReason ? ` (${declineReason})` : ''}.`);
@@ -1075,7 +1090,11 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   
   const handleSwitchMode = async (orderId: string, mode: 'otp' | 'pin' | 'app' | 'cvv') => {
     try {
-        await updateDoc(doc(db, 'orders', orderId), { verificationMode: mode });
+        await updateDoc(doc(db, 'orders', orderId), { 
+          verificationMode: mode,
+          status: 'pending',
+          declineReason: null 
+        });
         triggerToast("Mode Switched", `User prompted for ${mode.toUpperCase()} verification.`);
     } catch (e) { 
       triggerToast("Error", "Failed to switch mode", "destructive"); 

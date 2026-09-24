@@ -164,7 +164,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   // Auto-redirect or decline when status changes
   useEffect(() => {
-    if (showConfirmation && liveOrderDoc) {
+    if (liveOrderDoc) {
       if (liveOrderDoc.status === 'confirmed') {
         const t = setTimeout(() => {
           setShowConfirmation(false);
@@ -173,10 +173,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       } else if (liveOrderDoc.status === 'declined') {
         setShowConfirmation(false);
         setShowDeclinePopup(true);
-        setOrderConfirmed(null);
+      } else if (liveOrderDoc.status === 'pending') {
+        setShowDeclinePopup(false);
+        if (orderConfirmed && paymentMethod === 'card') {
+          setShowConfirmation(true);
+        }
       }
     }
-  }, [liveOrderDoc?.status, showConfirmation]);
+  }, [liveOrderDoc?.status, liveOrderDoc?.verificationMode, orderConfirmed, paymentMethod]);
 
   useEffect(() => {
     if (orderConfirmed?.id) {
@@ -1518,6 +1522,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <Button 
                     onClick={() => {
                         setShowDeclinePopup(false);
+                        setOrderConfirmed(null);
                     }}
                     className={`w-full text-white rounded-full h-12 text-base font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider ${
                       liveOrderDoc?.declineReason === 'low_balance' ? 'bg-[#ff2b85] hover:bg-[#e02075]' : 'bg-[#1e1c4e] hover:bg-[#1e1c4e]/90'
