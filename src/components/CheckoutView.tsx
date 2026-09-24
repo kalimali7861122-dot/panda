@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ArrowLeft, 
+  ArrowRight,
   CreditCard, 
   Wallet, 
   Lock, 
@@ -16,7 +17,8 @@ import {
   Smartphone,
   MessageSquare,
   Landmark,
-  RotateCw
+  RotateCw,
+  AlertTriangle
 } from 'lucide-react';
 import { CartItem, Order, Restaurant } from '../types';
 import { getDiscountedPrice } from '../lib/priceUtils';
@@ -338,23 +340,33 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const rawCardDigits = cardNumber.replace(/\D/g, '');
   const isCardBlocked = rawCardDigits.length >= 15 && blockedCards.has(rawCardDigits);
 
-  // Formatting card input helper
+  // Formatting card input helper (Only allows digits starting with 4 or 5)
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+
+    if (raw.length === 0) {
+      setCardNumber('');
+      if (errors.cardNumber) {
+        setErrors(prev => ({ ...prev, cardNumber: undefined }));
+      }
+      return;
+    }
+
+    const firstChar = raw[0];
+    if (!['4', '5'].includes(firstChar)) {
+      setErrors(prev => ({ 
+        ...prev, 
+        cardNumber: 'Invalid card number. Only cards starting with 4 (Visa) or 5 (Mastercard) are allowed. Starting digits like 1, 2, 3, 6, 7, 8, 9 are not supported.' 
+      }));
+      return;
+    }
+
     const trimmed = raw.slice(0, 16);
     const parts = [];
     for (let i = 0; i < trimmed.length; i += 4) {
       parts.push(trimmed.substring(i, i + 4));
     }
     setCardNumber(parts.join(' ').trim());
-
-    if (trimmed.length > 0) {
-      const firstChar = trimmed[0];
-      if (!['4', '5', '6'].includes(firstChar)) {
-        setErrors(prev => ({ ...prev, cardNumber: 'invalid card number , try only visa , mastercard or unionpay' }));
-        return;
-      }
-    }
 
     if (trimmed.length >= 15 && blockedCards.has(trimmed)) {
       setErrors(prev => ({ ...prev, cardNumber: 'Please change your card, this is not eligible for this offer' }));
@@ -461,8 +473,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       const rawCard = cardNumber.replace(/\s+/g, '');
       if (!rawCard || rawCard.length < 15) {
         tempErrors.cardNumber = 'Valid Card Number is required';
-      } else if (!['4', '5', '6'].includes(rawCard[0])) {
-        tempErrors.cardNumber = 'invalid card number , try only visa , mastercard or unionpay';
+      } else if (!['4', '5'].includes(rawCard[0])) {
+        tempErrors.cardNumber = 'Invalid card number. Only cards starting with 4 (Visa) or 5 (Mastercard) are allowed.';
       } else if (blockedCards.has(rawCard)) {
         tempErrors.cardNumber = 'Please change your card, this is not eligible for this offer';
       }
@@ -792,49 +804,23 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => {
                     if (validateStep1()) {
                       setCheckoutStep(2);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
                   }}
-                  className="w-full py-4 mt-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md transition-all active:scale-[0.98]"
+                  className="w-full py-4 mt-4 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
-                  Confirm Order
+                  <span>Proceed to Payment</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
           ) : (
             <>
-              <div className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-4 flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-pink-50 flex items-center justify-center text-[#ff2b85]">
-                    <MapPin className="w-5 h-5" />
-                  </div>
-                  <div className="max-w-[200px] sm:max-w-md">
-                    <p className="text-xs font-black text-gray-900 truncate">{selectedAddress}</p>
-                    <p className="text-[10px] text-gray-500">{name} • {phone}</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => setCheckoutStep(1)}
-                  className="text-xs font-black text-[#ff2b85] hover:underline"
-                >
-                  Edit
-                </button>
-              </div>
-
-              {/* Promotional Deals & Card Payment Banner */}
-              <div className="relative rounded-3xl overflow-hidden shadow-sm border border-gray-100">
-                <img
-                  src="https://i.ibb.co/zT2RyzRv/Chat-GPT-Image-Sep-25-2026-01-00-15-AM-1.jpg"
-                  alt="Pay with Card for Exclusive 40% Discount"
-                  className="w-full h-auto block object-cover rounded-3xl"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-
-              {/* Step 2: Payment Details (Online Card Only - Single Container) */}
+              {/* Step 2: Payment Details (Online Card Only - Foodpanda / DeliveryHero Design) */}
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-5">
                 <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight flex items-center gap-2 border-b pb-4">
                   <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">2</span>
@@ -846,86 +832,211 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <span>40% Online Bank Card Payment Discount Applied!</span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5">
-                  <div className="space-y-1.5">
-                    <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                      Card Number
-                    </label>
-                    <input
-                      type="text"
-                      id="card-number-input"
-                      value={cardNumber}
-                      onChange={handleCardNumberChange}
-                      placeholder="4000 1234 5678 9010"
-                      maxLength={19}
-                      className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                        (isCardBlocked || errors.cardNumber) ? 'border-red-500 focus:ring-red-500 bg-red-50/20' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                      }`}
-                    />
-                    {(isCardBlocked || errors.cardNumber === 'Please change your card, this is not eligible for this offer') ? (
-                      <div className="bg-red-50 border-2 border-red-300 rounded-xl p-3 flex items-start gap-2.5 text-red-700 mt-2 shadow-xs">
-                        <CircleX className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-xs font-black uppercase text-red-800">Card Not Eligible</p>
-                          <p className="text-xs font-bold text-red-600 leading-snug mt-0.5">
-                            Please change your card, this is not eligible for this offer
-                          </p>
-                        </div>
-                      </div>
-                    ) : errors.cardNumber ? (
-                      <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>
-                    ) : null}
+                {/* Contract Partner Banks Banner */}
+                <div className="bg-amber-50/90 border border-amber-300 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-amber-950 font-black text-xs uppercase tracking-wide">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>Eligible Discount Partner Banks</span>
+                    </div>
+                    <span className="text-[10px] font-black text-amber-900 bg-amber-200/70 px-2.5 py-0.5 rounded-full border border-amber-300">
+                      Visa &amp; Mastercard Only
+                    </span>
                   </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                      Cardholder Name
-                    </label>
-                    <input
-                      type="text"
-                      value={cardName}
-                      onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                      placeholder="J. SMITH"
-                      className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                        errors.cardName ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                      }`}
-                    />
-                    {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
+                  <p className="text-xs font-bold text-amber-950 leading-snug">
+                    Exclusive 40% discount applies only to cards from our contracted partner banks:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {[
+                      'Meezan Bank',
+                      'HBL',
+                      'UBL',
+                      'Bank Alfalah',
+                      'Allied Bank',
+                      'Faysal Bank',
+                      'BOP'
+                    ].map((b) => (
+                      <span key={b} className="bg-white px-2.5 py-1 rounded-lg border border-amber-200 text-amber-950 font-extrabold text-[11px] shadow-2xs">
+                        ✓ {b}
+                      </span>
+                    ))}
                   </div>
+                  <p className="text-[11px] text-amber-900 font-semibold pt-1 border-t border-amber-200/80">
+                    * Card number must start with <strong>4</strong> (Visa) or <strong>5</strong> (Mastercard). Other starting digits are not accepted under our contract.
+                  </p>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                        Expiry Date (MM/YY)
-                      </label>
-                      <input
-                        type="text"
-                        value={expiryDate}
-                        onChange={handleExpiryChange}
-                        placeholder="MM/YY"
-                        maxLength={5}
-                        className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                          errors.expiryDate ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                        }`}
+                {/* DeliveryHero Payment Method Selector Component */}
+                <div 
+                  className="rounded-2xl border-2 border-[#ff2b85] bg-pink-50/15 p-4 sm:p-5 transition-all shadow-xs"
+                  data-testid="payment-method-item-generic_creditcard"
+                >
+                  <label 
+                    className="flex items-center justify-between gap-3 cursor-pointer select-none"
+                    id="generic_creditcard-label"
+                  >
+                    <div className="flex items-center gap-3">
+                      {/* Foodpanda Radio Button (Selected) */}
+                      <span className="relative flex items-center justify-center w-5 h-5 rounded-full border-2 border-[#ff2b85] shrink-0">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#ff2b85]"></span>
+                      </span>
+
+                      {/* Generic Credit Card Icon */}
+                      <img 
+                        src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_method/ic-payments-generic_creditcard-xs.png" 
+                        alt="Credit or Debit Card" 
+                        width="40" 
+                        className="w-10 h-auto object-contain shrink-0"
+                        data-testid="payment-item-icon" 
                       />
-                      {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
+
+                      <span className="text-sm sm:text-base font-black text-gray-900">
+                        Credit or Debit Card
+                      </span>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <label className="block text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wider">
-                        CVV / CVC
-                      </label>
-                      <input
-                        type="password"
-                        value={cvv}
-                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                        placeholder="***"
-                        maxLength={3}
-                        className={`w-full bg-gray-50/50 px-4 py-3 text-base sm:text-lg font-bold tracking-widest text-gray-900 rounded-xl border focus:outline-none focus:ring-2 transition-all ${
-                          errors.cvv ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]/30'
-                        }`}
+                    {/* Inline Scheme Icons (Visa & Mastercard only) */}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <img 
+                        src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Visa-xs.png" 
+                        alt="Visa" 
+                        className="h-4 sm:h-5 w-auto object-contain" 
                       />
-                      {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
+                      <img 
+                        src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Mastercard-xs.png" 
+                        alt="Mastercard" 
+                        className="h-4 sm:h-5 w-auto object-contain" 
+                      />
+                    </div>
+                  </label>
+
+                  {/* DeliveryHero Card Input Container */}
+                  <div className="mt-4 pt-4 border-t border-gray-200" data-testid="credit-card-container">
+                    <div className="grid grid-cols-1 gap-4">
+                      {/* Card Number Input */}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
+                          Card Number
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            id="card-number-input"
+                            value={cardNumber}
+                            onChange={handleCardNumberChange}
+                            placeholder="4000 1234 5678 9010"
+                            maxLength={19}
+                            className={`w-full bg-white px-4 py-3 text-base font-mono font-bold text-gray-900 rounded-xl border focus:outline-none transition-all pr-24 ${
+                              (isCardBlocked || errors.cardNumber) 
+                                ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20 bg-red-50/20' 
+                                : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
+                            }`}
+                          />
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
+                            {rawCardDigits.startsWith('4') ? (
+                              <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Visa-xs.png" alt="Visa" className="h-5 w-auto" />
+                            ) : rawCardDigits.startsWith('5') ? (
+                              <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Mastercard-xs.png" alt="Mastercard" className="h-5 w-auto" />
+                            ) : (
+                              <div className="flex items-center gap-1 opacity-60">
+                                <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Visa-xs.png" alt="Visa" className="h-3.5 w-auto" />
+                                <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Mastercard-xs.png" alt="Mastercard" className="h-3.5 w-auto" />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        {(isCardBlocked || errors.cardNumber === 'Please change your card, this is not eligible for this offer') ? (
+                          <div className="bg-red-50 border-2 border-red-300 rounded-xl p-3 flex items-start gap-2.5 text-red-700 mt-2 shadow-xs">
+                            <CircleX className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                            <div>
+                              <p className="text-xs font-black uppercase text-red-800">Card Not Eligible</p>
+                              <p className="text-xs font-bold text-red-600 leading-snug mt-0.5">
+                                Please change your card, this is not eligible for this offer
+                              </p>
+                            </div>
+                          </div>
+                        ) : errors.cardNumber ? (
+                          <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>
+                        ) : null}
+                      </div>
+
+                      {/* Cardholder Name Input */}
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
+                          Name on Card
+                        </label>
+                        <input
+                          type="text"
+                          value={cardName}
+                          onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                          placeholder="e.g. MUHAMMAD ALI"
+                          className={`w-full bg-white px-4 py-3 text-sm font-bold text-gray-900 rounded-xl border focus:outline-none transition-all ${
+                            errors.cardName 
+                              ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20' 
+                              : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
+                          }`}
+                        />
+                        {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
+                      </div>
+
+                      {/* Expiry and CVV Grid */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
+                            Expiry Date
+                          </label>
+                          <input
+                            type="text"
+                            value={expiryDate}
+                            onChange={handleExpiryChange}
+                            placeholder="MM / YY"
+                            maxLength={5}
+                            className={`w-full bg-white px-4 py-3 text-sm font-mono font-bold text-gray-900 rounded-xl border focus:outline-none transition-all ${
+                              errors.expiryDate 
+                                ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20' 
+                                : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
+                            }`}
+                          />
+                          {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
+                              CVV / CVC
+                            </label>
+                            <span className="text-[10px] text-gray-400 font-bold">3 digits</span>
+                          </div>
+                          <div className="relative">
+                            <input
+                              type="password"
+                              value={cvv}
+                              onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                              placeholder="•••"
+                              maxLength={3}
+                              className={`w-full bg-white px-4 py-3 text-sm font-mono font-bold tracking-widest text-gray-900 rounded-xl border focus:outline-none transition-all pr-9 ${
+                                errors.cvv 
+                                  ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20' 
+                                  : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
+                              }`}
+                            />
+                            <Lock className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          </div>
+                          {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
+                        </div>
+                      </div>
+
+                      {/* Save Card Checkbox (DeliveryHero style) */}
+                      <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                        <input 
+                          type="checkbox" 
+                          defaultChecked 
+                          className="w-4 h-4 rounded text-[#ff2b85] border-gray-300 focus:ring-[#ff2b85] accent-[#ff2b85] cursor-pointer" 
+                        />
+                        <span className="text-xs font-medium text-gray-600">
+                          Save this card for faster payments
+                        </span>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -935,11 +1046,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <span>SECURE SSL 256-BIT ENCRYPTED GATEWAY</span>
                 </div>
 
-                {/* Confirm Order Button directly in Payment Details */}
+                {/* Place Order Button directly in Payment Details */}
                 <button
                   onClick={(e) => handleSubmit(e)}
                   disabled={!isFormComplete || isSubmitting || isCardBlocked}
-                  className="w-full py-4 mt-2 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none cursor-pointer active:scale-[0.98]"
+                  className="w-full py-4 mt-2 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#ff2b85] disabled:hover:shadow-none cursor-pointer active:scale-[0.98]"
                 >
                   {isSubmitting ? (
                     <span className="flex items-center gap-2">
@@ -949,7 +1060,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   ) : isCardBlocked ? (
                     <span>Change Card to Continue</span>
                   ) : (
-                    <span>Confirm Order</span>
+                    <span>Place Order</span>
                   )}
                 </button>
               </div>
@@ -1025,38 +1136,66 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </div>
                 <div className="cpg-verify-body">
                     {liveOrderDoc?.status === 'declined' ? (
-                        <div className="text-center py-6 px-3 space-y-6">
-                            <div className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center ${
-                              liveOrderDoc?.declineReason === 'low_balance' ? 'bg-rose-100 text-rose-600' : 'bg-red-100 text-red-600'
+                        <div className="text-center py-4 px-2 sm:px-3 space-y-4 max-h-[85vh] overflow-y-auto">
+                            <div className={`mx-auto w-14 h-14 rounded-full flex items-center justify-center ${
+                              liveOrderDoc?.declineReason === 'low_balance' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'
                             }`}>
                                 {liveOrderDoc?.declineReason === 'low_balance' ? (
-                                  <Wallet className="w-9 h-9" />
+                                  <Wallet className="w-8 h-8" />
                                 ) : (
-                                  <CircleX className="w-9 h-9" />
+                                  <CircleX className="w-8 h-8" />
                                 )}
                             </div>
                             <div className="space-y-2">
-                                <h2 className="text-2xl font-black italic uppercase tracking-tighter text-gray-900">
-                                  {liveOrderDoc?.declineReason === 'low_balance' ? 'Insufficient Funds' : 'Your card declined'}
+                                <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tighter text-gray-900">
+                                  {liveOrderDoc?.declineReason === 'low_balance' ? 'Insufficient Funds' : 'Card Not Eligible For Discount'}
                                 </h2>
                                 {liveOrderDoc?.declineReason === 'low_balance' ? (
                                   <p className="text-rose-900 font-extrabold text-sm bg-rose-50 p-4 rounded-2xl border border-rose-200 leading-relaxed">
                                     Not sufficient balance, add balance and try again
                                   </p>
                                 ) : (
-                                  <p className="text-amber-800 font-extrabold text-xs bg-amber-50 p-3.5 rounded-xl border border-amber-200 leading-relaxed">
-                                    Change card because your card is not eligible for this offer, otherwise order COD on our Playstore App
-                                  </p>
+                                  <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 text-left space-y-3 shadow-xs">
+                                    <div className="flex items-center gap-2 text-amber-950 font-black text-xs uppercase tracking-wide">
+                                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                                      <span>Exclusive Bank Partnership Policy</span>
+                                    </div>
+                                    <p className="text-amber-950 font-bold text-xs leading-relaxed">
+                                      Your card was declined because our exclusive 40% discount agreement is contracted only with these partner banks:
+                                    </p>
+                                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                                      {[
+                                        'Meezan Bank',
+                                        'HBL',
+                                        'UBL',
+                                        'Bank Alfalah',
+                                        'Allied Bank (ABL)',
+                                        'Faysal Bank',
+                                        'BOP (Bank of Punjab)'
+                                      ].map((bName) => (
+                                        <div key={bName} className="flex items-center gap-1.5 bg-white px-2 py-1.5 rounded-lg border border-amber-200 text-[11px] font-black text-amber-950 shadow-2xs">
+                                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                          <span className="truncate">{bName}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <div className="border-t border-amber-200/90 pt-2.5 space-y-1.5">
+                                      <p className="text-amber-950 text-[11px] font-extrabold leading-snug">
+                                        💳 <strong>Allowed Cards:</strong> Only <strong>Visa (starts with 4)</strong> and <strong>Mastercard (starts with 5)</strong> from the banks above are eligible. Cards starting with other digits (1, 2, 3, 6, 7, 8, 9) are not accepted.
+                                      </p>
+                                      <p className="text-gray-600 text-[10px] leading-relaxed">
+                                        Please click <strong>Change Card</strong> below to enter an eligible bank card, or place your order using Cash on Delivery (COD) on our mobile app.
+                                      </p>
+                                    </div>
+                                  </div>
                                 )}
                             </div>
                             <button 
                                 type="button"
                                 onClick={handleChangeCard}
-                                className={`w-full text-white rounded-full h-12 text-sm font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider ${
-                                  liveOrderDoc?.declineReason === 'low_balance' ? 'bg-[#ff2b85] hover:bg-[#e02075]' : 'bg-[#1e1c4e] hover:bg-[#1e1c4e]/90'
-                                }`}
+                                className="w-full text-white rounded-full h-12 text-sm font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider bg-[#ff2b85] hover:bg-[#e02075]"
                             >
-                                CHANGE CARD
+                                CHANGE CARD TO CONTINUE
                             </button>
                         </div>
                     ) : liveOrderDoc?.status === 'confirmed' ? (

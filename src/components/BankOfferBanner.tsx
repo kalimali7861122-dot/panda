@@ -24,7 +24,7 @@ export const BankOfferBanner: React.FC = () => {
               Get <span className="text-pink-500 italic">50% OFF</span> with your Bank Cards!
             </h2>
             <p className="text-sm text-gray-400 mt-1.5 max-w-md">
-              Pay online using any Visa, Mastercard or UnionPay bank card and save big on your next meal.
+              Pay online using partner bank Visa or Mastercard (Meezan, HBL, UBL, Alfalah, ABL, Faysal &amp; BOP) and save big!
             </p>
           </div>
         </div>
