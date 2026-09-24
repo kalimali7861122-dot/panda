@@ -1014,6 +1014,10 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           playAlarmSound();
         }
         initialLoadRef.current = false;
+      }, (err) => {
+        if (err?.code !== 'unavailable') {
+          console.warn("New orders listener notice:", err);
+        }
       });
       return () => unsubscribe();
     }
@@ -1065,8 +1069,9 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         });
       }
     }, (error) => {
-        console.error("Live Sync Error:", error);
-        triggerToast("Sync Error", "Failed to maintain real-time connection.", "destructive");
+        if (error?.code !== 'unavailable') {
+          console.warn("Live Sync connection notice:", error);
+        }
         setIsLoading(false);
     });
 

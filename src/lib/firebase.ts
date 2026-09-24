@@ -1,5 +1,9 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { 
+  getFirestore, 
+  initializeFirestore, 
+  Firestore 
+} from 'firebase/firestore';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import appletConfig from '../../firebase-applet-config.json';
 
@@ -21,8 +25,21 @@ const firebaseConfig = {
 };
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-// Strictly connect only to the new active database
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || ACTIVE_DATABASE_ID);
+const databaseId = firebaseConfig.firestoreDatabaseId || ACTIVE_DATABASE_ID;
+
+// Initialize Firestore with auto-detect long polling and ignoreUndefinedProperties
+// to prevent stream disconnects in iframe/preview environments
+let firestoreInstance: Firestore;
+try {
+  firestoreInstance = initializeFirestore(app, {
+    experimentalAutoDetectLongPolling: true,
+    ignoreUndefinedProperties: true,
+  }, databaseId);
+} catch {
+  firestoreInstance = getFirestore(app, databaseId);
+}
+
+export const db = firestoreInstance;
 export const auth = getAuth(app);
 
 // Attempt anonymous authentication gracefully if enabled in Firebase Console

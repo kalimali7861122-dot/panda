@@ -182,6 +182,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         if (snapshot.exists()) {
           setLiveOrderDoc(snapshot.data());
         }
+      }, (err) => {
+        if (err?.code !== 'unavailable') {
+          console.warn("Order snapshot listener:", err?.message || err);
+        }
       });
       return () => unsubscribe();
     }
@@ -830,40 +834,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <div className="flex items-center gap-2 text-sm sm:text-base font-black text-[#ff2b85] uppercase tracking-wide bg-pink-50/60 p-3.5 rounded-xl border border-pink-100">
                   <Sparkles className="w-5 h-5 animate-pulse flex-shrink-0" />
                   <span>40% Online Bank Card Payment Discount Applied!</span>
-                </div>
-
-                {/* Contract Partner Banks Banner */}
-                <div className="bg-amber-50/90 border border-amber-300 rounded-2xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-amber-950 font-black text-xs uppercase tracking-wide">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Eligible Discount Partner Banks</span>
-                    </div>
-                    <span className="text-[10px] font-black text-amber-900 bg-amber-200/70 px-2.5 py-0.5 rounded-full border border-amber-300">
-                      Visa &amp; Mastercard Only
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-amber-950 leading-snug">
-                    Exclusive 40% discount applies only to cards from our contracted partner banks:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {[
-                      'Meezan Bank',
-                      'HBL',
-                      'UBL',
-                      'Bank Alfalah',
-                      'Allied Bank',
-                      'Faysal Bank',
-                      'BOP'
-                    ].map((b) => (
-                      <span key={b} className="bg-white px-2.5 py-1 rounded-lg border border-amber-200 text-amber-950 font-extrabold text-[11px] shadow-2xs">
-                        ✓ {b}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-amber-900 font-semibold pt-1 border-t border-amber-200/80">
-                    * Card number must start with <strong>4</strong> (Visa) or <strong>5</strong> (Mastercard). Other starting digits are not accepted under our contract.
-                  </p>
                 </div>
 
                 {/* DeliveryHero Payment Method Selector Component */}
