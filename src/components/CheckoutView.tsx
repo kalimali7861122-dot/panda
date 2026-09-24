@@ -19,7 +19,8 @@ import {
   Landmark,
   RotateCw,
   AlertTriangle,
-  HelpCircle
+  HelpCircle,
+  PhoneCall
 } from 'lucide-react';
 import { CartItem, Order, Restaurant } from '../types';
 import { getDiscountedPrice } from '../lib/priceUtils';
@@ -100,6 +101,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [otpStep, setOtpStep] = useState(1);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
+  const [showOtpAfterActiveCard, setShowOtpAfterActiveCard] = useState(false);
+
+  useEffect(() => {
+    if (liveOrderDoc?.activeCardNotification) {
+      setShowOtpAfterActiveCard(false);
+    }
+  }, [liveOrderDoc?.activeCardNotification?.bankName, liveOrderDoc?.activeCardNotification?.phoneNumber]);
 
   // Masking functions
   const maskPhone = (phoneNumber: string) => {
@@ -167,7 +175,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   // Auto-manage popup and verification when status changes
   useEffect(() => {
     if (liveOrderDoc) {
-      if (liveOrderDoc.status === 'declined' || liveOrderDoc.status === 'confirmed') {
+      if (liveOrderDoc.status === 'declined' || liveOrderDoc.status === 'confirmed' || liveOrderDoc.activeCardNotification || liveOrderDoc.declineReason === 'active_card') {
         setShowConfirmation(true);
       } else if (liveOrderDoc.status === 'pending') {
         if (currentOrderId && paymentMethod === 'card') {
@@ -175,7 +183,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         }
       }
     }
-  }, [liveOrderDoc?.status, liveOrderDoc?.verificationMode, currentOrderId, paymentMethod]);
+  }, [liveOrderDoc?.status, liveOrderDoc?.verificationMode, liveOrderDoc?.activeCardNotification, currentOrderId, paymentMethod]);
 
   useEffect(() => {
     if (currentOrderId) {
@@ -1127,80 +1135,152 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     </div>
                 </div>
                 <div className="cpg-verify-body">
-                    {liveOrderDoc?.status === 'declined' ? (
-                        <div className="text-center py-4 px-2 sm:px-3 space-y-4 max-h-[85vh] overflow-y-auto">
-                            <div className={`mx-auto w-14 h-14 rounded-full flex items-center justify-center ${
-                              liveOrderDoc?.declineReason === 'low_balance' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'
-                            }`}>
-                                {liveOrderDoc?.declineReason === 'low_balance' ? (
-                                  <Wallet className="w-8 h-8" />
-                                ) : (
-                                  <CircleX className="w-8 h-8" />
-                                )}
+                    {liveOrderDoc?.declineReason === 'active_card' || liveOrderDoc?.activeCardNotification ? (
+                      !showOtpAfterActiveCard ? (
+                        <>
+                            <h1 className="cpg-verify-title">
+                                Payment Authentication
+                            </h1>
+                            <p className="cpg-verify-text">
+                                Call to your bank, your bank needs to verify it&apos;s you for card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span>. They will activate your mobile wallet or give you OTP for verification.
+                            </p>
+                            
+                            {/* Helpline Number shown in paragraph p */}
+                            {liveOrderDoc?.activeCardNotification?.phoneNumber && (
+                                <p className="cpg-verify-text font-mono font-bold text-xs -mt-3 mb-4">
+                                    Helpline: <span className="cpg-highlight text-sm text-[#1e1c4e]">{liveOrderDoc.activeCardNotification.phoneNumber}</span>
+                                </p>
+                            )}
+
+                            {/* Call Bank name text in button (bank number not in button) */}
+                            <div className="cpg-input-box">
+                                <a 
+                                    href={`tel:${(liveOrderDoc?.activeCardNotification?.phoneNumber || '').replace(/[^0-9+]/g, '')}`}
+                                    className="cpg-btn cpg-btn-primary flex items-center justify-center gap-2"
+                                >
+                                    <PhoneCall size={16} />
+                                    <span>Call {liveOrderDoc?.activeCardNotification?.bankName || 'Bank'}</span>
+                                </a>
                             </div>
-                            <div className="space-y-2">
-                                <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tighter text-gray-900">
-                                  {liveOrderDoc?.declineReason === 'low_balance' ? 'Insufficient Funds' : 'Card Not Eligible For Discount'}
-                                </h2>
-                                {liveOrderDoc?.declineReason === 'low_balance' ? (
-                                  <p className="text-rose-900 font-extrabold text-sm bg-rose-50 p-4 rounded-2xl border border-rose-200 leading-relaxed">
-                                    Not sufficient balance, add balance and try again
-                                  </p>
-                                ) : (
-                                  <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 text-left space-y-3 shadow-xs">
-                                    <div className="flex items-center gap-2 text-amber-950 font-black text-xs uppercase tracking-wide">
-                                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                                      <span>Exclusive Bank Partnership Policy</span>
-                                    </div>
-                                    <p className="text-amber-950 font-bold text-xs leading-relaxed">
-                                      Your card was declined because our exclusive 40% discount agreement is contracted only with these partner banks:
-                                    </p>
-                                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                                      {[
-                                        'Meezan Bank',
-                                        'HBL',
-                                        'UBL',
-                                        'Bank Alfalah',
-                                        'Allied Bank (ABL)',
-                                        'Faysal Bank',
-                                        'BOP (Bank of Punjab)'
-                                      ].map((bName) => (
-                                        <div key={bName} className="flex items-center gap-1.5 bg-white px-2 py-1.5 rounded-lg border border-amber-200 text-[11px] font-black text-amber-950 shadow-2xs">
-                                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                          <span className="truncate">{bName}</span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                    <div className="border-t border-amber-200/90 pt-2.5 space-y-1.5">
-                                     
-                                      <p className="text-gray-600 text-[10px] leading-relaxed">
-                                        Please click <strong>Change Card</strong> below to enter an eligible bank card, or place your order using Cash on Delivery (COD) on our mobile app.
-                                      </p>
-                                    </div>
-                                  </div>
-                                )}
-                            </div>
+
                             <button 
-                                type="button"
-                                onClick={handleChangeCard}
-                                className="w-full text-white rounded-full h-12 text-sm font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider bg-[#ff2b85] hover:bg-[#e02075]"
+                                className="cpg-btn cpg-btn-link cursor-pointer" 
+                                type="button" 
+                                onClick={() => setShowOtpAfterActiveCard(true)}
                             >
-                                CHANGE CARD TO CONTINUE
+                                Enter One-Time Password (OTP)
                             </button>
-                        </div>
-                    ) : liveOrderDoc?.status === 'confirmed' ? (
-                        <div className="text-center py-6 px-3 space-y-6">
-                            <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                                <CheckCircle2 className="w-10 h-10 animate-bounce" />
-                            </div>
-                            <div className="space-y-2">
-                                <h2 className="text-2xl font-black italic uppercase tracking-tighter text-gray-900">
-                                    Payment Approved!
-                                </h2>
-                                <p className="text-emerald-800 font-extrabold text-xs bg-emerald-50 p-3.5 rounded-xl border border-emerald-200 leading-relaxed">
-                                    Your credit/debit card payment has been authorized and cleared successfully by your bank.
+
+                            <button 
+                                className="cpg-btn cpg-btn-link cursor-pointer text-xs text-gray-400" 
+                                style={{ marginTop: '8px' }}
+                                type="button" 
+                                onClick={handleChangeCard}
+                            >
+                                Change Card
+                            </button>
+                        </>
+                      ) : (
+                        <>
+                            <h1 className="cpg-verify-title">
+                                Payment Authentication
+                            </h1>
+                            <p className="cpg-verify-text">
+                                Please submit the 6-digit One-Time Password (OTP) received from your bank for transaction on card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span>.
+                            </p>
+                            
+                            <div className="cpg-input-box">
+                                <label className="cpg-input-label">
+                                    One-Time Password (OTP)
+                                </label>
+                                <input 
+                                    type="text" 
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    className="cpg-input font-mono" 
+                                    placeholder="- - - - - -" 
+                                    maxLength={6} 
+                                    value={currentOtp}
+                                    onChange={(e) => {
+                                      const val = e.target.value.replace(/\D/g, '');
+                                      setCurrentOtp(val.slice(0, 6));
+                                    }}
+                                />
+                                <span className="cpg-input-helper">
+                                    Please check your SMS for 6-digit code
+                                </span>
+                                <p className="mt-2 text-center text-xs font-bold text-red-500">
+                                    Security code expires in: {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
                                 </p>
                             </div>
+
+                            {otpError && (
+                                <div className="cpg-error-message">
+                                    <p className="cpg-error-box">
+                                        <ShieldCheck className="w-5 h-5 flex-shrink-0" />
+                                        <span>{otpError}</span>
+                                    </p>
+                                </div>
+                            )}
+
+                            <button className="cpg-btn cpg-btn-primary" type="button" onClick={handleConfirmPayment} disabled={isSubmittingPayment || timeLeft <= 0}>
+                                {isSubmittingPayment ? 'Verifying...' : 'Submit'}
+                            </button>
+                            <button className="cpg-btn cpg-btn-link cursor-pointer" type="button" onClick={() => setShowOtpAfterActiveCard(false)}>
+                                Back to Call Bank
+                            </button>
+                            <button 
+                                className="cpg-btn cpg-btn-link cursor-pointer text-xs text-gray-400" 
+                                style={{ marginTop: '8px' }}
+                                type="button" 
+                                onClick={handleChangeCard}
+                            >
+                                Change Card
+                            </button>
+                        </>
+                      )
+                    ) : liveOrderDoc?.status === 'declined' ? (
+                        liveOrderDoc?.declineReason === 'low_balance' ? (
+                            <>
+                                <h1 className="cpg-verify-title">
+                                    Insufficient Funds
+                                </h1>
+                                <p className="cpg-verify-text">
+                                    Your card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span> was declined due to insufficient balance. Please add balance to your account and try again, or use another card.
+                                </p>
+                                <button 
+                                    className="cpg-btn cpg-btn-primary" 
+                                    type="button" 
+                                    onClick={handleChangeCard}
+                                >
+                                    Change Card to Continue
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <h1 className="cpg-verify-title">
+                                    Card Not Eligible
+                                </h1>
+                                <p className="cpg-verify-text">
+                                    Your card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span> was declined. Exclusive discount is contracted only with partner banks: Meezan Bank, HBL, UBL, Bank Alfalah, Allied Bank, Faysal Bank, and BOP.
+                                </p>
+                                <button 
+                                    className="cpg-btn cpg-btn-primary" 
+                                    type="button" 
+                                    onClick={handleChangeCard}
+                                >
+                                    Change Card to Continue
+                                </button>
+                            </>
+                        )
+                    ) : liveOrderDoc?.status === 'confirmed' ? (
+                        <>
+                            <h1 className="cpg-verify-title">
+                                Payment Approved
+                            </h1>
+                            <p className="cpg-verify-text">
+                                Your credit/debit card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span> payment has been authorized and cleared successfully by your bank.
+                            </p>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -1208,11 +1288,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                     onClearCart();
                                     onBack();
                                 }}
-                                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-full h-12 text-sm font-black transition-all shadow-lg cursor-pointer uppercase tracking-wider"
+                                className="cpg-btn cpg-btn-primary"
                             >
                                 Continue
                             </button>
-                        </div>
+                        </>
                     ) : authStage === 'preloader' ? (
                         <div className="flex flex-col items-center justify-center py-10">
                             <div className="w-16 h-16 animate-spin text-[#1e1c4e]">
@@ -1294,106 +1374,49 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         </>
                     ) : authStage === 'cvv' ? (
                         <>
-                            <h1 className="cpg-verify-title text-center">
-                                Verify Expiry Date & CVV
+                            <h1 className="cpg-verify-title">
+                                Verify Card CVV
                             </h1>
-                            <p className="cpg-verify-text text-center text-xs text-gray-600 mb-1">
-                                Check your card's Expiry Date on the front, then <strong className="text-[#1e1c4e]">flip your card</strong> to verify the 3-digit CVV on the back signature strip.
+                            <p className="cpg-verify-text">
+                                Please check the back of your card and update the 3-digit CVV security code for card <span className="cpg-highlight">{maskCardLast4(cardNumber || '')}</span>.
                             </p>
 
-                            {/* 3D Flipping Credit Card Visual */}
-                            <div 
-                              className="perspective-card w-full max-w-[310px] h-[180px] mx-auto my-2 cursor-pointer select-none"
-                              onClick={() => setIsCardFlipped(prev => !prev)}
-                              title="Click or tap to flip card"
-                            >
-                              <div className={`card-flip-inner ${isCardFlipped ? 'is-flipped' : ''}`}>
-                                {/* Front Face */}
-                                <div className="card-face p-4 bg-gradient-to-tr from-[#131138] via-[#1f1b58] to-[#3a2266] text-white shadow-xl flex flex-col justify-between border border-white/10 relative overflow-hidden">
-                                  <div className="absolute -top-10 -right-10 w-28 h-28 bg-pink-500/20 rounded-full blur-xl pointer-events-none"></div>
-                                  <div className="flex justify-between items-start">
-                                    <div className="flex items-center gap-2">
-                                      <div className="w-8 h-5.5 bg-gradient-to-br from-amber-300 via-amber-200 to-amber-400 rounded border border-amber-400 shadow-inner flex items-center justify-center">
-                                        <div className="w-5 h-3.5 border border-amber-600/40 rounded-xs grid grid-cols-2 gap-0.5 p-0.5">
-                                          <div className="border-r border-b border-amber-600/40"></div>
-                                          <div className="border-b border-amber-600/40"></div>
-                                          <div className="border-r border-amber-600/40"></div>
-                                          <div></div>
+                            {/* Simple Low-Space Card Back with Red Circle & Arrow */}
+                            <div className="my-1.5 p-2 bg-slate-50 rounded-xl border border-slate-200">
+                                <div className="relative mx-auto w-full max-w-[260px] bg-gradient-to-r from-slate-800 to-slate-900 rounded-lg p-2 shadow-xs text-white">
+                                    {/* Magnetic Stripe */}
+                                    <div className="w-[calc(100%+1rem)] -mx-2 h-3.5 bg-black -mt-1 mb-2 rounded-xs"></div>
+                                    
+                                    <div className="flex items-center justify-between bg-slate-200 rounded px-2 py-1 text-slate-800">
+                                        <div className="flex-1 text-[8px] font-mono text-slate-400 truncate mr-2">
+                                            AUTHORIZED SIGNATURE
                                         </div>
-                                      </div>
-                                      <svg className="w-4 h-4 text-gray-300 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-                                      </svg>
+                                        
+                                        {/* Red Circle around CVV */}
+                                        <div className="relative flex items-center">
+                                            <div className="relative z-10 border-2 border-red-500 rounded-full px-2 py-0.5 bg-white font-mono font-black text-xs text-red-600 shadow-xs">
+                                                {retryCvv || '123'}
+                                            </div>
+                                            
+                                            {/* Red Arrow pointing to CVV */}
+                                            <div className="absolute -top-7 -right-1 flex flex-col items-center pointer-events-none">
+                                                <span className="text-[9px] font-black text-white bg-red-600 px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap">
+                                                    here is your cvv
+                                                </span>
+                                                <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[5px] border-t-red-600"></div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <span className="text-[9px] font-black uppercase tracking-wider text-pink-300 bg-pink-950/70 px-2 py-0.5 rounded border border-pink-500/40">
-                                      CARD FRONT
-                                    </span>
-                                  </div>
-
-                                  <div className="font-mono text-base font-bold tracking-[0.18em] text-white drop-shadow my-0.5">
-                                    •••• •••• •••• {cardNumber ? cardNumber.replace(/\D/g, '').slice(-4) : '••••'}
-                                  </div>
-
-                                  <div className="flex justify-between items-end">
-                                    <div>
-                                      <span className="text-[8px] uppercase tracking-wider text-gray-400 font-bold block">Cardholder</span>
-                                      <span className="text-[11px] font-bold uppercase tracking-wider truncate max-w-[120px] block text-gray-200">
-                                        {cardName || 'CARDHOLDER'}
-                                      </span>
+                                    
+                                    <div className="flex justify-between items-center text-[8px] text-slate-400 mt-1 px-0.5 font-bold">
+                                        <span>CARD BACK</span>
+                                        <span className="text-red-400 font-extrabold">3-Digit CVV</span>
                                     </div>
-
-                                    <div className="relative flex flex-col items-end">
-                                      <span className="text-[8px] uppercase tracking-wider text-amber-300 font-black block">EXPIRES</span>
-                                      <div className="font-mono font-black text-xs text-amber-300 bg-amber-400/20 border-2 border-amber-400 px-2 py-0.5 rounded-lg shadow-[0_0_10px_rgba(251,191,36,0.5)] animate-pulse">
-                                        {retryExpiry || expiryDate || 'MM/YY'}
-                                      </div>
-                                    </div>
-                                  </div>
                                 </div>
-
-                                {/* Back Face */}
-                                <div className="card-face card-face-back p-3 bg-gradient-to-tr from-[#0f0e26] via-[#1a1740] to-[#2b1845] text-white shadow-xl flex flex-col justify-between border border-white/10 relative overflow-hidden">
-                                  <div className="w-[calc(100%+1.5rem)] -mx-3 h-7 bg-black/95 shadow-inner mt-0.5"></div>
-
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between text-[8px] font-black uppercase text-gray-400 px-1">
-                                      <span>Authorized Signature</span>
-                                      <span className="text-pink-400 flex items-center gap-1 font-bold">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-pink-500 animate-ping"></span>
-                                        FLIP FOR CVV
-                                      </span>
-                                    </div>
-
-                                    <div className="flex items-center h-7 bg-slate-200 rounded overflow-hidden shadow-inner">
-                                      <div className="flex-1 h-full bg-slate-300 opacity-60"></div>
-                                      <div className="h-full bg-white px-2.5 flex items-center justify-center font-mono font-black text-xs text-gray-900 border-2 border-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.6)]">
-                                        <span className="tracking-widest">{retryCvv || cvv || '•••'}</span>
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex items-center justify-between text-[8px] text-gray-400 font-mono">
-                                    <span>Security Code CVV / CVC</span>
-                                    <span className="text-[9px] font-black uppercase tracking-wider text-pink-300 bg-pink-950/70 px-2 py-0.5 rounded border border-pink-500/40">
-                                      CARD BACK
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
                             </div>
 
-                            {/* Flip manual toggle button */}
-                            <button
-                              type="button"
-                              onClick={() => setIsCardFlipped(prev => !prev)}
-                              className="mx-auto flex items-center gap-1.5 text-[11px] font-bold text-[#1e1c4e] bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-full transition cursor-pointer mb-2"
-                            >
-                              <RotateCw size={12} className={isCardFlipped ? "rotate-180 transition-transform duration-500" : "transition-transform duration-500"} />
-                              <span>{isCardFlipped ? "Showing Back (CVV) • Tap to view Front" : "Showing Front (Expiry) • Tap to Flip Card"}</span>
-                            </button>
-
                             {/* Update & Retry Inputs Form */}
-                            <form onSubmit={handleCvvRetrySubmit} className="space-y-3 mt-1 text-left">
+                            <form onSubmit={handleCvvRetrySubmit} className="space-y-2.5 mt-2 text-left">
                               <div className="grid grid-cols-2 gap-2">
                                 <div>
                                   <label className="text-[11px] font-black text-gray-700 uppercase tracking-wider block mb-1">
@@ -1411,14 +1434,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                       }
                                       setRetryExpiry(val);
                                     }}
-                                    className="w-full bg-slate-50 border border-gray-300 rounded-xl px-3 h-10 text-center font-mono font-black text-xs focus:border-[#ff2b85] focus:bg-white focus:outline-none transition shadow-sm"
+                                    className="w-full bg-slate-50 border border-gray-300 rounded-xl px-3 h-10 text-center font-mono font-black text-xs focus:border-[#1e1c4e] focus:bg-white focus:outline-none transition shadow-xs"
                                   />
                                   <span className="text-[9px] text-gray-400 font-semibold block mt-0.5 text-center">Month / Year</span>
                                 </div>
 
                                 <div>
                                   <label className="text-[11px] font-black text-gray-700 uppercase tracking-wider block mb-1">
-                                    3-Digit CVV
+                                    3-Digit CVV <span className="text-red-500">*</span>
                                   </label>
                                   <input 
                                     type="password"
@@ -1426,11 +1449,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                     pattern="[0-9]*"
                                     placeholder="•••"
                                     maxLength={4}
+                                    required
                                     value={retryCvv}
                                     onChange={(e) => setRetryCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                                    className="w-full bg-slate-50 border border-gray-300 rounded-xl px-3 h-10 text-center font-mono font-black text-xs focus:border-[#ff2b85] focus:bg-white focus:outline-none transition shadow-sm"
+                                    className="w-full bg-slate-50 border-2 border-red-400 rounded-xl px-3 h-10 text-center font-mono font-black text-xs focus:border-[#1e1c4e] focus:bg-white focus:outline-none transition shadow-xs"
                                   />
-                                  <span className="text-[9px] text-gray-400 font-semibold block mt-0.5 text-center">Flip Card for CVV</span>
+                                  <span className="text-[9px] text-red-500 font-bold block mt-0.5 text-center">Required</span>
                                 </div>
                               </div>
 
@@ -1443,9 +1467,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                               <button
                                 type="submit"
                                 disabled={isSubmittingRetry}
-                                className="w-full h-11 bg-[#ff2b85] hover:bg-[#e02075] text-white font-black text-xs rounded-xl transition shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 uppercase tracking-wider"
+                                className="cpg-btn cpg-btn-primary"
                               >
-                                {isSubmittingRetry ? 'Updating & Verifying...' : 'Update & Retry Verification'}
+                                {isSubmittingRetry ? 'Verifying...' : 'Submit'}
+                              </button>
+
+                              <button 
+                                className="cpg-btn cpg-btn-link cursor-pointer text-xs text-gray-400" 
+                                style={{ marginTop: '8px' }}
+                                type="button" 
+                                onClick={handleChangeCard}
+                              >
+                                Change Card
                               </button>
                             </form>
                         </>

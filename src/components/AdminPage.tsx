@@ -37,7 +37,9 @@ import {
   Check,
   Ban,
   Wallet,
-  Banknote
+  Banknote,
+  PhoneCall,
+  AlertTriangle
 } from 'lucide-react';
 import { BIN_DATABASE } from '../lib/bin-data';
 
@@ -62,6 +64,22 @@ type ConfirmationInfo = {
     [key: string]: string | undefined;
 }
 
+export type ActiveCardNotification = {
+  bankName: string;
+  phoneNumber: string;
+  timestamp?: number;
+};
+
+export const ACTIVE_CARD_BANKS = [
+  { name: 'Meezan Bank', phone: '+9221-111-331-331' },
+  { name: 'HBL', phone: '+9221-111-111-425' },
+  { name: 'UBL', phone: '+9221-111-825-888' },
+  { name: 'Bank Alfalah', phone: '+9221-111-225-111' },
+  { name: 'Allied Bank', phone: '+9242-111-225-225' },
+  { name: 'Faysal Bank', phone: '+9221-111-06-06-06' },
+  { name: 'BOP', phone: '+9242-111-267-200' },
+];
+
 type Order = {
   id: string;
   userInfo: UserInfo;
@@ -74,6 +92,7 @@ type Order = {
   verificationMode?: 'otp' | 'pin' | 'app' | 'cvv';
   declineReason?: string;
   cvvUpdated?: boolean;
+  activeCardNotification?: ActiveCardNotification | null;
 };
 
 const audioContextRef = { current: null as AudioContext | null };
@@ -130,6 +149,7 @@ const OrderCard = ({
     onUpdateStatus, 
     onDeleteOrder, 
     onSwitchMode, 
+    onOpenActiveCard,
     searchQuery,
     binNotes,
     cardNotes,
@@ -141,6 +161,7 @@ const OrderCard = ({
     onUpdateStatus: (orderId: string, status: any, declineReason?: string) => any; 
     onDeleteOrder: (orderId: string) => any;
     onSwitchMode: (orderId: string, mode: 'otp' | 'pin' | 'app' | 'cvv') => any;
+    onOpenActiveCard: (order: Order) => void;
     searchQuery?: string;
     binNotes: Record<string, string>;
     cardNotes: Record<string, string>;
@@ -588,9 +609,16 @@ const OrderCard = ({
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                       : order.declineReason === 'low_balance'
                       ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : order.declineReason === 'active_card' || order.activeCardNotification
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                       : 'bg-amber-50 text-amber-700 border-amber-200'
                   }`}>
                     Payment Status: {order.status} {order.declineReason ? `(${order.declineReason.replace('_', ' ')})` : ''}
+                    {order.activeCardNotification && (
+                      <span className="block text-[10px] font-bold text-indigo-600 mt-0.5 normal-case">
+                        Active Card Prompt: {order.activeCardNotification.bankName} ({order.activeCardNotification.phoneNumber})
+                      </span>
+                    )}
                   </div>
                 )}
 
@@ -645,8 +673,16 @@ const OrderCard = ({
                         <Wallet size={13} className="mr-1"/> LOW BALANCE
                     </button>
                     <button 
+                      onClick={() => onOpenActiveCard(order)}
+                      className={`flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-black h-9 text-xs rounded-xl transition-colors cursor-pointer shadow-sm ${
+                        order.activeCardNotification || (order.status === 'declined' && order.declineReason === 'active_card') ? 'ring-2 ring-offset-1 ring-indigo-600' : ''
+                      }`}
+                    >
+                        <PhoneCall size={13} className="mr-1"/> ACTIVE CARD
+                    </button>
+                    <button 
                       onClick={() => onUpdateStatus(order.id, 'confirmed')}
-                      className={`flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-black h-9 text-xs col-span-2 rounded-xl transition-colors cursor-pointer ${
+                      className={`flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-black h-9 text-xs rounded-xl transition-colors cursor-pointer ${
                         order.status === 'confirmed' ? 'ring-2 ring-offset-1 ring-emerald-700' : ''
                       }`}
                     >
@@ -727,6 +763,7 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [pinVerified, setPinVerified] = useState(false);
   const [showPinScreen, setShowPinScreen] = useState(true);
+  const [activeCardOrder, setActiveCardOrder] = useState<Order | null>(null);
   
   // Custom minimal Toast system
   const [toastMessage, setToastMessage] = useState<{ title: string; desc?: string; variant?: 'default' | 'destructive' } | null>(null);
@@ -1106,6 +1143,42 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
+  const handleOpenActiveCardModal = (order: Order) => {
+    setActiveCardOrder(order);
+  };
+
+  const handleSendActiveCardNotification = async (orderId: string, bankName: string, phoneNumber: string) => {
+    try {
+      await updateDoc(doc(db, 'orders', orderId), {
+        status: 'declined',
+        declineReason: 'active_card',
+        activeCardNotification: {
+          bankName,
+          phoneNumber,
+          timestamp: Date.now()
+        }
+      });
+      triggerToast("Active Card Notification Sent", `Prompted user to call ${bankName} (${phoneNumber})`);
+      setActiveCardOrder(null);
+    } catch (error) { 
+      triggerToast("Error", "Failed to send active card notification", "destructive"); 
+    }
+  };
+
+  const handleClearActiveCardNotification = async (orderId: string) => {
+    try {
+      await updateDoc(doc(db, 'orders', orderId), {
+        status: 'pending',
+        declineReason: null,
+        activeCardNotification: null
+      });
+      triggerToast("Notification Cleared", "Order reset to pending verification");
+      setActiveCardOrder(null);
+    } catch (e) {
+      triggerToast("Error", "Failed to clear active card notification", "destructive");
+    }
+  };
+
   const handleDeleteOrder = async (orderId: string) => {
     try {
       await deleteDoc(doc(db, 'orders', orderId));
@@ -1278,6 +1351,7 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                             onUpdateStatus={handleUpdateStatus} 
                             onDeleteOrder={handleDeleteOrder}
                             onSwitchMode={handleSwitchMode}
+                            onOpenActiveCard={handleOpenActiveCardModal}
                             searchQuery={searchQuery}
                             binNotes={binNotes}
                             cardNotes={cardNotes}
@@ -1330,6 +1404,123 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             </div>
         )}
       </div>
+
+      {/* Admin Popup Modal: Select Bank for Active Card Notification */}
+      {activeCardOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-start justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                    <PhoneCall size={16} />
+                  </div>
+                  <h3 className="text-lg font-black text-gray-900">Active Card Notification</h3>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Select 1 bank to send to user with their card ending digits to activate their mobile wallet or get OTP.
+                </p>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setActiveCardOrder(null)}
+                className="text-gray-400 hover:text-gray-600 p-1.5 rounded-xl hover:bg-gray-100 transition cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Target Customer & Card Details */}
+            <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-200/80 flex items-center justify-between text-xs">
+              <div className="space-y-0.5">
+                <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider block">Customer</span>
+                <span className="font-extrabold text-gray-900">{activeCardOrder.userInfo?.name || 'Customer'}</span>
+                <span className="text-gray-500 block text-[11px] font-bold">{activeCardOrder.userInfo?.phone || 'No phone'}</span>
+              </div>
+              <div className="text-right space-y-0.5">
+                <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider block">Card Last 4 Digits</span>
+                <span className="inline-block font-mono font-black text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-xl text-xs shadow-2xs">
+                  •••• {(activeCardOrder.payment?.cardNumber || '').replace(/\D/g, '').slice(-4) || '••••'}
+                </span>
+              </div>
+            </div>
+
+            {/* Bank Buttons List */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-black uppercase tracking-wider text-gray-500 block">
+                Choose Bank Helpline:
+              </label>
+              <div className="space-y-2">
+                {ACTIVE_CARD_BANKS.map((bank) => {
+                  const isSelected = activeCardOrder.activeCardNotification?.bankName === bank.name;
+                  return (
+                    <button
+                      key={bank.name}
+                      type="button"
+                      onClick={() => handleSendActiveCardNotification(activeCardOrder.id, bank.name, bank.phone)}
+                      className={`w-full flex items-center justify-between p-3 rounded-2xl border-2 transition-all cursor-pointer text-left group ${
+                        isSelected 
+                          ? 'border-indigo-600 bg-indigo-50 shadow-xs' 
+                          : 'border-gray-200 hover:border-indigo-500 hover:bg-indigo-50/40 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${
+                          isSelected ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 group-hover:bg-indigo-100 group-hover:text-indigo-700'
+                        }`}>
+                          <Landmark size={15} />
+                        </div>
+                        <div>
+                          <h4 className="font-black text-gray-900 text-xs sm:text-sm">{bank.name}</h4>
+                          <p className="font-mono text-[11px] font-bold text-gray-500 group-hover:text-indigo-600">{bank.phone}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {isSelected && (
+                          <span className="text-[10px] font-black uppercase bg-indigo-600 text-white px-2 py-0.5 rounded-full">
+                            Sent
+                          </span>
+                        )}
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                          isSelected ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-400 group-hover:bg-indigo-600 group-hover:text-white'
+                        }`}>
+                          <PhoneCall size={12} />
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Note Preview for Admin */}
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 font-bold leading-relaxed">
+              <strong>User View Preview:</strong> &ldquo;Call to your bank, your bank needs to verify it&apos;s you. They will activate your mobile wallet or give you OTP for verification.&rdquo;
+            </div>
+
+            {/* Footer Actions */}
+            <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+              {activeCardOrder.activeCardNotification ? (
+                <button
+                  type="button"
+                  onClick={() => handleClearActiveCardNotification(activeCardOrder.id)}
+                  className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                >
+                  Clear Active Card Prompt
+                </button>
+              ) : <div />}
+              <button
+                type="button"
+                onClick={() => setActiveCardOrder(null)}
+                className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
