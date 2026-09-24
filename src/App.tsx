@@ -455,7 +455,7 @@ export default function App() {
               <span>View Your Cart</span>
             </div>
             <span>
-              Rs. {cartItems.reduce((acc, it) => acc + it.itemTotal, 0)}
+              Rs. {Math.round(cartItems.reduce((acc, it) => acc + it.itemTotal, 0))}
             </span>
           </button>
         </div>

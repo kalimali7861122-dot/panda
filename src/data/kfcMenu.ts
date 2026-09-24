@@ -540,7 +540,7 @@ export const KFC_RESTAURANT: Restaurant = {
   name: 'KFC',
   slug: 'kfc-islamabad',
   image: 'https://images.deliveryhero.io/image/fd-pk/LH/s6to-listing.jpg?width=400&height=225',
-  logo: '/image.png',
+  logo: 'https://brandlogos.net/wp-content/uploads/2021/12/kfc-2018-2026-logo.png',
   rating: 4.6,
   reviewCount: '5000+',
   deliveryTime: '15-25 min',

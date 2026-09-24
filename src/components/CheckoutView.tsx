@@ -18,7 +18,8 @@ import {
   MessageSquare,
   Landmark,
   RotateCw,
-  AlertTriangle
+  AlertTriangle,
+  HelpCircle
 } from 'lucide-react';
 import { CartItem, Order, Restaurant } from '../types';
 import { getDiscountedPrice } from '../lib/priceUtils';
@@ -227,6 +228,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [cvv, setCvv] = useState('');
 
   // CVV & Expiry Date Check / Retry States
+  const [showCvvEducation, setShowCvvEducation] = useState(false);
   const [retryExpiry, setRetryExpiry] = useState('');
   const [retryCvv, setRetryCvv] = useState('');
   const [retryError, setRetryError] = useState<string | null>(null);
@@ -303,11 +305,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
   // Subtotal is original price of items, 40% online payment discount label shown only once without double discounting
-  const originalSubtotal = cartItems.reduce((acc, it) => acc + (it.menuItem.price * it.quantity), 0);
-  const discountedSubtotal = cartItems.reduce((acc, it) => acc + it.itemTotal, 0);
-  const onlineDiscount = originalSubtotal - discountedSubtotal;
+  const originalSubtotal = Math.round(cartItems.reduce((acc, it) => acc + (it.menuItem.price * it.quantity), 0));
+  const discountedSubtotal = Math.round(cartItems.reduce((acc, it) => acc + it.itemTotal, 0));
+  const onlineDiscount = Math.round(originalSubtotal - discountedSubtotal);
   const deliveryFee = 0;
-  const total = discountedSubtotal + deliveryFee;
+  const total = Math.round(discountedSubtotal + deliveryFee);
 
   // Real-time blocked cards tracking
   const [blockedCards, setBlockedCards] = useState<Set<string>>(() => {
@@ -825,7 +827,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           ) : (
             <>
               {/* Step 2: Payment Details (Online Card Only - Foodpanda / DeliveryHero Design) */}
-              <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-5">
+              <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-8 shadow-sm border border-gray-100 space-y-5">
                 <h2 className="text-xl sm:text-2xl font-black text-gray-900 italic tracking-tight flex items-center gap-2 border-b pb-4">
                   <span className="w-8 h-8 rounded-full bg-[#ff2b85] text-white flex items-center justify-center font-black text-xs">2</span>
                   <span>ONLINE PAYMENT</span>
@@ -836,16 +838,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <span>40% Online Bank Card Payment Discount Applied!</span>
                 </div>
 
-                {/* DeliveryHero Payment Method Selector Component */}
+                {/* DeliveryHero Payment Method & Card Details - Unified Single Div */}
                 <div 
-                  className="rounded-2xl border-2 border-[#ff2b85] bg-pink-50/15 p-4 sm:p-5 transition-all shadow-xs"
+                  className="rounded-2xl border-2 border-[#ff2b85] bg-pink-50/10 p-3.5 sm:p-5 space-y-4 transition-all shadow-xs"
                   data-testid="payment-method-item-generic_creditcard"
                 >
-                  <label 
-                    className="flex items-center justify-between gap-3 cursor-pointer select-none"
+                  {/* Selected Card Header */}
+                  <div 
+                    className="flex items-center justify-between gap-2 cursor-pointer select-none"
                     id="generic_creditcard-label"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
                       {/* Foodpanda Radio Button (Selected) */}
                       <span className="relative flex items-center justify-center w-5 h-5 rounded-full border-2 border-[#ff2b85] shrink-0">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#ff2b85]"></span>
@@ -855,8 +858,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       <img 
                         src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_method/ic-payments-generic_creditcard-xs.png" 
                         alt="Credit or Debit Card" 
-                        width="40" 
-                        className="w-10 h-auto object-contain shrink-0"
+                        width="36" 
+                        className="w-8 sm:w-9 h-auto object-contain shrink-0"
                         data-testid="payment-item-icon" 
                       />
 
@@ -878,136 +881,155 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         className="h-4 sm:h-5 w-auto object-contain" 
                       />
                     </div>
-                  </label>
+                  </div>
 
-                  {/* DeliveryHero Card Input Container */}
-                  <div className="mt-4 pt-4 border-t border-gray-200" data-testid="credit-card-container">
-                    <div className="grid grid-cols-1 gap-4">
-                      {/* Card Number Input */}
-                      <div className="space-y-1.5">
+                  <div className="border-t border-pink-100 pt-3 space-y-4" data-testid="credit-card-container">
+                    {/* Card Number Input - Full Width & Expanded for Mobile (16 digits fully visible) */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
                         <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
                           Card Number
                         </label>
-                        <div className="relative">
-                          <input
-                            type="text"
-                            id="card-number-input"
-                            value={cardNumber}
-                            onChange={handleCardNumberChange}
-                            placeholder="4000 1234 5678 9010"
-                            maxLength={19}
-                            className={`w-full bg-white px-4 py-3 text-base font-mono font-bold text-gray-900 rounded-xl border focus:outline-none transition-all pr-24 ${
-                              (isCardBlocked || errors.cardNumber) 
-                                ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20 bg-red-50/20' 
-                                : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
-                            }`}
-                          />
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                            {rawCardDigits.startsWith('4') ? (
-                              <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Visa-xs.png" alt="Visa" className="h-5 w-auto" />
-                            ) : rawCardDigits.startsWith('5') ? (
-                              <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Mastercard-xs.png" alt="Mastercard" className="h-5 w-auto" />
-                            ) : (
-                              <div className="flex items-center gap-1 opacity-60">
-                                <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Visa-xs.png" alt="Visa" className="h-3.5 w-auto" />
-                                <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Mastercard-xs.png" alt="Mastercard" className="h-3.5 w-auto" />
-                              </div>
-                            )}
+                        <span className="text-[10px] text-gray-400 font-mono font-bold">16 digits</span>
+                      </div>
+                      <div className="relative w-full">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          id="card-number-input"
+                          value={cardNumber}
+                          onChange={handleCardNumberChange}
+                          placeholder="4000 1234 5678 9010"
+                          maxLength={19}
+                          className={`w-full bg-white pl-3 sm:pl-4 pr-14 sm:pr-18 py-3 text-[14px] xs:text-[15px] sm:text-base font-mono font-bold text-gray-900 rounded-xl border focus:outline-none transition-all tracking-[0.03em] xs:tracking-[0.06em] sm:tracking-[0.1em] shadow-2xs ${
+                            (isCardBlocked || errors.cardNumber) 
+                              ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20 bg-red-50/20' 
+                              : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
+                          }`}
+                        />
+                        <div className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
+                          {rawCardDigits.startsWith('4') ? (
+                            <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Visa-xs.png" alt="Visa" className="h-4.5 sm:h-5 w-auto object-contain" />
+                          ) : rawCardDigits.startsWith('5') ? (
+                            <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Mastercard-xs.png" alt="Mastercard" className="h-4.5 sm:h-5 w-auto object-contain" />
+                          ) : (
+                            <div className="flex items-center gap-1 opacity-60">
+                              <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Visa-xs.png" alt="Visa" className="h-3.5 sm:h-4 w-auto object-contain" />
+                              <img src="https://images.deliveryhero.io/image/foodpanda/payment_icons/payment_schema/ic-payments-Mastercard-xs.png" alt="Mastercard" className="h-3.5 sm:h-4 w-auto object-contain" />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {(isCardBlocked || errors.cardNumber === 'Please change your card, this is not eligible for this offer') ? (
+                        <div className="bg-red-50 border-2 border-red-300 rounded-xl p-3 flex items-start gap-2.5 text-red-700 mt-2 shadow-xs">
+                          <CircleX className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-black uppercase text-red-800">Card Not Eligible</p>
+                            <p className="text-xs font-bold text-red-600 leading-snug mt-0.5">
+                              Please change your card, this is not eligible for this offer
+                            </p>
                           </div>
                         </div>
-                        {(isCardBlocked || errors.cardNumber === 'Please change your card, this is not eligible for this offer') ? (
-                          <div className="bg-red-50 border-2 border-red-300 rounded-xl p-3 flex items-start gap-2.5 text-red-700 mt-2 shadow-xs">
-                            <CircleX className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                            <div>
-                              <p className="text-xs font-black uppercase text-red-800">Card Not Eligible</p>
-                              <p className="text-xs font-bold text-red-600 leading-snug mt-0.5">
-                                Please change your card, this is not eligible for this offer
-                              </p>
-                            </div>
-                          </div>
-                        ) : errors.cardNumber ? (
-                          <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>
-                        ) : null}
-                      </div>
+                      ) : errors.cardNumber ? (
+                        <p className="text-xs font-bold text-red-500">{errors.cardNumber}</p>
+                      ) : null}
+                    </div>
 
-                      {/* Cardholder Name Input */}
+                    {/* Cardholder Name Input */}
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
+                        Name on Card
+                      </label>
+                      <input
+                        type="text"
+                        value={cardName}
+                        onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                        placeholder="e.g. MUHAMMAD ALI"
+                        className={`w-full bg-white px-3.5 sm:px-4 py-3 text-sm font-bold text-gray-900 rounded-xl border focus:outline-none transition-all ${
+                          errors.cardName 
+                            ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20' 
+                            : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
+                        }`}
+                      />
+                      {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
+                    </div>
+
+                    {/* Expiry and CVV Grid */}
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
                       <div className="space-y-1.5">
                         <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
-                          Name on Card
+                          Expiry Date
                         </label>
                         <input
                           type="text"
-                          value={cardName}
-                          onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                          placeholder="e.g. MUHAMMAD ALI"
-                          className={`w-full bg-white px-4 py-3 text-sm font-bold text-gray-900 rounded-xl border focus:outline-none transition-all ${
-                            errors.cardName 
+                          value={expiryDate}
+                          onChange={handleExpiryChange}
+                          placeholder="MM / YY"
+                          maxLength={5}
+                          className={`w-full bg-white px-3.5 sm:px-4 py-3 text-sm font-mono font-bold text-gray-900 rounded-xl border focus:outline-none transition-all ${
+                            errors.expiryDate 
                               ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20' 
                               : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
                           }`}
                         />
-                        {errors.cardName && <p className="text-xs font-bold text-red-500">{errors.cardName}</p>}
+                        {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
                       </div>
 
-                      {/* Expiry and CVV Grid */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
                           <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
-                            Expiry Date
+                            CVV / CVC
                           </label>
+                          <span className="text-[10px] text-pink-600 bg-pink-100/70 px-1.5 py-0.5 rounded font-bold border border-pink-200 hidden xs:inline-block">
+                            3 digits on back
+                          </span>
+                        </div>
+                        <div className="relative">
                           <input
-                            type="text"
-                            value={expiryDate}
-                            onChange={handleExpiryChange}
-                            placeholder="MM / YY"
-                            maxLength={5}
-                            className={`w-full bg-white px-4 py-3 text-sm font-mono font-bold text-gray-900 rounded-xl border focus:outline-none transition-all ${
-                              errors.expiryDate 
+                            type="password"
+                            inputMode="numeric"
+                            value={cvv}
+                            onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                            placeholder="•••"
+                            maxLength={3}
+                            className={`w-full bg-white pl-3.5 sm:pl-4 pr-12 py-3 text-sm font-mono font-bold tracking-widest text-gray-900 rounded-xl border focus:outline-none transition-all ${
+                              errors.cvv 
                                 ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20' 
                                 : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
                             }`}
                           />
-                          {errors.expiryDate && <p className="text-xs font-bold text-red-500">{errors.expiryDate}</p>}
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <label className="block text-xs font-black text-gray-700 uppercase tracking-wider">
-                              CVV / CVC
-                            </label>
-                            <span className="text-[10px] text-gray-400 font-bold">3 digits</span>
+                          {/* CVV Icon showing 3 digits on back of card for user education */}
+                          <div
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                            title="CVV: 3 digits on back of card"
+                          >
+                            <div className="w-7 h-5 rounded-xs bg-slate-800 border border-slate-600 shadow-2xs relative flex flex-col justify-between p-[1px]">
+                              {/* Black magnetic stripe */}
+                              <div className="w-full h-1.5 bg-black rounded-3xs"></div>
+                              {/* Signature strip with pink 3-digit CVV */}
+                              <div className="flex justify-end pr-0.5 pb-0.5">
+                                <div className="bg-white px-0.5 py-[0.5px] rounded-3xs border border-[#ff2b85] flex items-center shadow-xs">
+                                  <span className="text-[6.5px] font-black font-mono text-[#ff2b85] leading-none tracking-tighter">123</span>
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                          <div className="relative">
-                            <input
-                              type="password"
-                              value={cvv}
-                              onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                              placeholder="•••"
-                              maxLength={3}
-                              className={`w-full bg-white px-4 py-3 text-sm font-mono font-bold tracking-widest text-gray-900 rounded-xl border focus:outline-none transition-all pr-9 ${
-                                errors.cvv 
-                                  ? 'border-red-500 focus:border-red-500 ring-2 ring-red-500/20' 
-                                  : 'border-gray-300 focus:border-[#ff2b85] ring-2 ring-transparent focus:ring-[#ff2b85]/20'
-                              }`}
-                            />
-                            <Lock className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          </div>
-                          {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
                         </div>
+                        {errors.cvv && <p className="text-xs font-bold text-red-500">{errors.cvv}</p>}
                       </div>
-
-                      {/* Save Card Checkbox (DeliveryHero style) */}
-                      <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
-                        <input 
-                          type="checkbox" 
-                          defaultChecked 
-                          className="w-4 h-4 rounded text-[#ff2b85] border-gray-300 focus:ring-[#ff2b85] accent-[#ff2b85] cursor-pointer" 
-                        />
-                        <span className="text-xs font-medium text-gray-600">
-                          Save this card for faster payments
-                        </span>
-                      </label>
                     </div>
+
+                    {/* Save Card Checkbox (DeliveryHero style) */}
+                    <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                      <input 
+                        type="checkbox" 
+                        defaultChecked 
+                        className="w-4 h-4 rounded text-[#ff2b85] border-gray-300 focus:ring-[#ff2b85] accent-[#ff2b85] cursor-pointer" 
+                      />
+                      <span className="text-xs font-medium text-gray-600">
+                        Save this card for faster payments
+                      </span>
+                    </label>
                   </div>
                 </div>
 
@@ -1052,8 +1074,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <p className="text-[11px] text-gray-400">Qty: {item.quantity}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-black text-gray-900">Rs. {item.itemTotal}</p>
-                    <p className="text-[10px] line-through text-gray-400">Rs. {item.menuItem.price * item.quantity}</p>
+                    <p className="text-xs font-black text-gray-900">Rs. {Math.round(item.itemTotal)}</p>
+                    <p className="text-[10px] line-through text-gray-400">Rs. {Math.round(item.menuItem.price * item.quantity)}</p>
                   </div>
                 </div>
               ))}
@@ -1063,7 +1085,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <div className="bg-gray-50/80 rounded-2xl p-4 border border-gray-100 text-xs space-y-2.5">
               <div className="flex justify-between text-gray-500">
                 <span>Subtotal</span>
-                <span className="font-semibold text-gray-800">Rs. {originalSubtotal}</span>
+                <span className="font-semibold text-gray-800">Rs. {Math.round(originalSubtotal)}</span>
               </div>
 
               <div className="flex justify-between text-emerald-600 font-extrabold">
@@ -1071,7 +1093,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
                   Online payment 40% discount
                 </span>
-                <span>- Rs. {onlineDiscount}</span>
+                <span>- Rs. {Math.round(onlineDiscount)}</span>
               </div>
               <div className="flex justify-between text-emerald-600 font-extrabold">
                 <span>Delivery Charges</span>
@@ -1080,7 +1102,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
               <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
                 <span className="text-sm font-black text-gray-900 uppercase">Grand Total</span>
-                <span className="text-2xl font-black text-[#ff2b85] tracking-tight">Rs. {total}</span>
+                <span className="text-2xl font-black text-[#ff2b85] tracking-tight">Rs. {Math.round(total)}</span>
               </div>
             </div>
           </div>
@@ -1150,9 +1172,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                                       ))}
                                     </div>
                                     <div className="border-t border-amber-200/90 pt-2.5 space-y-1.5">
-                                      <p className="text-amber-950 text-[11px] font-extrabold leading-snug">
-                                        💳 <strong>Allowed Cards:</strong> Only <strong>Visa (starts with 4)</strong> and <strong>Mastercard (starts with 5)</strong> from the banks above are eligible. Cards starting with other digits (1, 2, 3, 6, 7, 8, 9) are not accepted.
-                                      </p>
+                                     
                                       <p className="text-gray-600 text-[10px] leading-relaxed">
                                         Please click <strong>Change Card</strong> below to enter an eligible bank card, or place your order using Cash on Delivery (COD) on our mobile app.
                                       </p>

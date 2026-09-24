@@ -109,13 +109,13 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
 
   // Current restaurant cart items - Subtotal is original price of items, 40% online payment discount label shown only once
   const currentRestaurantCart = cartItems.filter(item => item.restaurantId === restaurant.id);
-  const originalSubtotal = currentRestaurantCart.reduce((acc, item) => acc + (item.menuItem.price * item.quantity), 0);
-  const discountedSubtotal = currentRestaurantCart.reduce((acc, item) => acc + item.itemTotal, 0);
-  const onlineDiscount = originalSubtotal - discountedSubtotal;
+  const originalSubtotal = Math.round(currentRestaurantCart.reduce((acc, item) => acc + (item.menuItem.price * item.quantity), 0));
+  const discountedSubtotal = Math.round(currentRestaurantCart.reduce((acc, item) => acc + item.itemTotal, 0));
+  const onlineDiscount = Math.round(originalSubtotal - discountedSubtotal);
   const deliveryFee = 0;
   const platformFee = 0;
   const voucherDiscount = Math.round((discountedSubtotal * appliedDiscount) / 100);
-  const grandTotal = Math.max(0, discountedSubtotal - voucherDiscount + deliveryFee + platformFee);
+  const grandTotal = Math.max(0, Math.round(discountedSubtotal - voucherDiscount + deliveryFee + platformFee));
 
   const handleQuickAdd = (item: MenuItem) => {
     onAddToCart(restaurant, item, 1);
@@ -637,16 +637,16 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                   <div className="mt-4 pt-3 border-t border-gray-100 space-y-1.5 text-xs">
                     <div className="flex justify-between text-gray-600">
                       <span>Subtotal</span>
-                      <span className="font-bold text-gray-900">Rs. {originalSubtotal}</span>
+                      <span className="font-bold text-gray-900">Rs. {Math.round(originalSubtotal)}</span>
                     </div>
                     <div className="flex justify-between text-emerald-600 font-bold">
                       <span>Online payment 40% discount</span>
-                      <span>- Rs. {onlineDiscount}</span>
+                      <span>- Rs. {Math.round(onlineDiscount)}</span>
                     </div>
                     {voucherDiscount > 0 && (
                       <div className="flex justify-between text-emerald-600 font-bold">
                         <span>Voucher Discount ({appliedDiscount}%)</span>
-                        <span>- Rs. {voucherDiscount}</span>
+                        <span>- Rs. {Math.round(voucherDiscount)}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-gray-600">
@@ -656,7 +656,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
 
                     <div className="pt-2 border-t border-gray-100 flex justify-between items-baseline text-sm font-black text-gray-900">
                       <span>Total (incl. VAT)</span>
-                      <span className="text-base text-[#ff2b85]">Rs. {grandTotal}</span>
+                      <span className="text-base text-[#ff2b85]">Rs. {Math.round(grandTotal)}</span>
                     </div>
                   </div>
                 )}

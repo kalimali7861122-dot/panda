@@ -166,12 +166,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   }
 
   // Regular Cart View - Subtotal is original price of items, 40% online payment discount label shown only once without double discounting
-  const originalSubtotal = items.reduce((acc, it) => acc + (it.menuItem.price * it.quantity), 0);
-  const discountedSubtotal = items.reduce((acc, it) => acc + it.itemTotal, 0);
-  const onlineDiscount = originalSubtotal - discountedSubtotal;
-  const voucherDiscount = appliedVoucher ? appliedVoucher.discountAmount : 0;
+  const originalSubtotal = Math.round(items.reduce((acc, it) => acc + (it.menuItem.price * it.quantity), 0));
+  const discountedSubtotal = Math.round(items.reduce((acc, it) => acc + it.itemTotal, 0));
+  const onlineDiscount = Math.round(originalSubtotal - discountedSubtotal);
+  const voucherDiscount = appliedVoucher ? Math.round(appliedVoucher.discountAmount) : 0;
   const deliveryFee = 0; // Free for first order promotion
-  const total = Math.max(0, discountedSubtotal - voucherDiscount + deliveryFee + riderTip);
+  const total = Math.max(0, Math.round(discountedSubtotal - voucherDiscount + deliveryFee + riderTip));
 
   const handleApplyVoucher = () => {
     setVoucherError(null);
@@ -365,7 +365,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="bg-gray-50/80 rounded-2xl p-4 space-y-2 text-xs border border-gray-100">
               <div className="flex justify-between text-gray-600">
                 <span>Subtotal</span>
-                <span className="font-semibold text-gray-900">Rs. {originalSubtotal}</span>
+                <span className="font-semibold text-gray-900">Rs. {Math.round(originalSubtotal)}</span>
               </div>
 
               <div className="flex justify-between text-pink-600 font-bold">
@@ -373,7 +373,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <Sparkles className="w-3.5 h-3.5 text-[#ff2b85]" />
                   Online Payment Discount (40%)
                 </span>
-                <span className="font-extrabold">- Rs. {onlineDiscount}</span>
+                <span className="font-extrabold">- Rs. {Math.round(onlineDiscount)}</span>
               </div>
 
               <div className="flex justify-between text-gray-600">
@@ -384,20 +384,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               {appliedVoucher && (
                 <div className="flex justify-between text-emerald-600 font-semibold">
                   <span>Voucher Discount ({appliedVoucher.code})</span>
-                  <span>- Rs. {appliedVoucher.discountAmount}</span>
+                  <span>- Rs. {Math.round(appliedVoucher.discountAmount)}</span>
                 </div>
               )}
 
               {riderTip > 0 && (
                 <div className="flex justify-between text-gray-600">
                   <span>Rider Tip</span>
-                  <span className="font-semibold text-gray-900">Rs. {riderTip}</span>
+                  <span className="font-semibold text-gray-900">Rs. {Math.round(riderTip)}</span>
                 </div>
               )}
 
               <div className="border-t border-gray-200 pt-2.5 flex justify-between text-sm font-black text-gray-900">
                 <span>Total (incl. GST)</span>
-                <span className="text-base text-[#ff2b85]">Rs. {total}</span>
+                <span className="text-base text-[#ff2b85]">Rs. {Math.round(total)}</span>
               </div>
             </div>
 
