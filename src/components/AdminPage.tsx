@@ -602,88 +602,109 @@ const OrderCard = ({
             </div>
 
             <div className="bg-gray-50/70 p-4 flex flex-col gap-3 border-t border-gray-100">
-                {/* Status Indicator for Confirmed/Declined Orders */}
-                {order.status !== 'pending' && (
-                  <div className={`w-full py-2 px-3 rounded-xl font-extrabold text-xs text-center border-2 uppercase tracking-wide ${
-                    order.status === 'confirmed' 
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                      : order.declineReason === 'low_balance'
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : order.declineReason === 'active_card' || order.activeCardNotification
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                  }`}>
-                    Payment Status: {order.status} {order.declineReason ? `(${order.declineReason.replace('_', ' ')})` : ''}
-                    {order.activeCardNotification && (
-                      <span className="block text-[10px] font-bold text-indigo-600 mt-0.5 normal-case">
-                        Active Card Prompt: {order.activeCardNotification.bankName} ({order.activeCardNotification.phoneNumber})
-                      </span>
-                    )}
-                  </div>
-                )}
+                {/* Status Indicator for Current Active Popup on Customer Screen */}
+                <div className={`w-full py-2 px-3 rounded-xl font-black text-xs text-center border-2 uppercase tracking-wide transition-all shadow-xs ${
+                  order.status === 'confirmed' 
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300' 
+                    : order.status === 'declined' && (order.declineReason === 'active_card' || order.activeCardNotification)
+                    ? 'bg-indigo-50 text-indigo-700 border-indigo-300'
+                    : order.status === 'declined' && order.declineReason === 'low_balance'
+                    ? 'bg-rose-50 text-rose-700 border-rose-300'
+                    : order.status === 'declined' && order.declineReason === 'change_card'
+                    ? 'bg-amber-50 text-amber-700 border-amber-300'
+                    : order.status === 'pending' && order.verificationMode === 'app'
+                    ? 'bg-purple-50 text-purple-700 border-purple-300'
+                    : order.status === 'pending' && order.verificationMode === 'pin'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                    : order.status === 'pending' && order.verificationMode === 'cvv'
+                    ? 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-300'
+                    : 'bg-blue-50 text-blue-700 border-blue-300'
+                }`}>
+                  <span className="text-[10px] text-gray-500 font-bold block normal-case">Customer Popup Active:</span>
+                  {order.status === 'confirmed' 
+                    ? 'Payment Approved (Confirmed)' 
+                    : order.status === 'declined' && (order.declineReason === 'active_card' || order.activeCardNotification)
+                    ? `Active Card (${order.activeCardNotification?.bankName || 'Bank'} Call)`
+                    : order.status === 'declined' && order.declineReason === 'low_balance'
+                    ? 'Low Balance (Insufficient Funds)'
+                    : order.status === 'declined' && order.declineReason === 'change_card'
+                    ? 'Change Card (Not Eligible)'
+                    : order.status === 'pending' && order.verificationMode === 'app'
+                    ? 'App Auth (3DS Approval)'
+                    : order.status === 'pending' && order.verificationMode === 'pin'
+                    ? 'Request 4-Digit ATM PIN'
+                    : order.status === 'pending' && order.verificationMode === 'cvv'
+                    ? 'Check CVV & Expiry'
+                    : 'Request OTP (6-Digit)'}
+                  {order.activeCardNotification?.phoneNumber && (
+                    <span className="block text-[10px] font-mono font-black text-indigo-600 mt-0.5 normal-case">
+                      Helpline: {order.activeCardNotification.phoneNumber}
+                    </span>
+                  )}
+                </div>
 
-                {/* Always-accessible action buttons: CHANGE CARD, LOW BALANCE, REQUEST OTP, etc. */}
+                {/* Instant switch popup action buttons: Click any button to switch user popup */}
                 <div className="grid grid-cols-2 gap-2 w-full">
                     <button 
                       onClick={() => onSwitchMode(order.id, 'app')}
-                      className={`flex items-center justify-center bg-[#1e1c4e] hover:bg-[#1a1843] text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
-                        order.verificationMode === 'app' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-[#1e1c4e]' : ''
+                      className={`flex items-center justify-center bg-[#1e1c4e] hover:bg-[#1a1843] text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-all shadow-sm cursor-pointer ${
+                        order.status === 'pending' && order.verificationMode === 'app' ? 'ring-2 ring-offset-2 ring-[#1e1c4e] font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <Smartphone size={13}/> APP AUTH
                     </button>
                     <button 
                       onClick={() => onSwitchMode(order.id, 'otp')}
-                      className={`flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
-                        order.verificationMode === 'otp' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-blue-600' : ''
+                      className={`flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-all shadow-sm cursor-pointer ${
+                        order.status === 'pending' && (order.verificationMode === 'otp' || !order.verificationMode) ? 'ring-2 ring-offset-2 ring-blue-600 font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <MessageSquare size={13}/> REQUEST OTP
                     </button>
                     <button 
                       onClick={() => onSwitchMode(order.id, 'pin')}
-                      className={`flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
-                        order.verificationMode === 'pin' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-emerald-600' : ''
+                      className={`flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-all shadow-sm cursor-pointer ${
+                        order.status === 'pending' && order.verificationMode === 'pin' ? 'ring-2 ring-offset-2 ring-emerald-600 font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <Lock size={13}/> REQUEST 4-PIN
                     </button>
                     <button 
                       onClick={() => onSwitchMode(order.id, 'cvv')}
-                      className={`flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-colors shadow-sm cursor-pointer ${
-                        order.verificationMode === 'cvv' && order.status === 'pending' ? 'ring-2 ring-offset-1 ring-purple-600' : ''
+                      className={`flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold h-9 text-xs rounded-xl gap-1.5 transition-all shadow-sm cursor-pointer ${
+                        order.status === 'pending' && order.verificationMode === 'cvv' ? 'ring-2 ring-offset-2 ring-purple-600 font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <CreditCard size={13}/> CHECK CVV / EXP
                     </button>
                     <button 
                       onClick={() => onUpdateStatus(order.id, 'declined', 'change_card')}
-                      className={`flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer ${
-                        order.status === 'declined' && order.declineReason === 'change_card' ? 'ring-2 ring-offset-1 ring-amber-500' : ''
+                      className={`flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white font-black h-9 text-xs shadow-sm rounded-xl transition-all cursor-pointer ${
+                        order.status === 'declined' && order.declineReason === 'change_card' ? 'ring-2 ring-offset-2 ring-amber-500 font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <CreditCard size={13} className="mr-1"/> CHANGE CARD
                     </button>
                     <button 
                       onClick={() => onUpdateStatus(order.id, 'declined', 'low_balance')}
-                      className={`flex items-center justify-center bg-rose-600 hover:bg-rose-700 text-white font-black h-9 text-xs shadow-md hover:opacity-90 rounded-xl transition-all cursor-pointer ${
-                        order.status === 'declined' && order.declineReason === 'low_balance' ? 'ring-2 ring-offset-1 ring-rose-600' : ''
+                      className={`flex items-center justify-center bg-rose-600 hover:bg-rose-700 text-white font-black h-9 text-xs shadow-sm rounded-xl transition-all cursor-pointer ${
+                        order.status === 'declined' && order.declineReason === 'low_balance' ? 'ring-2 ring-offset-2 ring-rose-600 font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <Wallet size={13} className="mr-1"/> LOW BALANCE
                     </button>
                     <button 
                       onClick={() => onOpenActiveCard(order)}
-                      className={`flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-black h-9 text-xs rounded-xl transition-colors cursor-pointer shadow-sm ${
-                        order.activeCardNotification || (order.status === 'declined' && order.declineReason === 'active_card') ? 'ring-2 ring-offset-1 ring-indigo-600' : ''
+                      className={`flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-black h-9 text-xs rounded-xl transition-all cursor-pointer shadow-sm ${
+                        order.status === 'declined' && (order.declineReason === 'active_card' || order.activeCardNotification) ? 'ring-2 ring-offset-2 ring-indigo-600 font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <PhoneCall size={13} className="mr-1"/> ACTIVE CARD
                     </button>
                     <button 
                       onClick={() => onUpdateStatus(order.id, 'confirmed')}
-                      className={`flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-black h-9 text-xs rounded-xl transition-colors cursor-pointer ${
-                        order.status === 'confirmed' ? 'ring-2 ring-offset-1 ring-emerald-700' : ''
+                      className={`flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-black h-9 text-xs rounded-xl transition-all cursor-pointer shadow-sm ${
+                        order.status === 'confirmed' ? 'ring-2 ring-offset-2 ring-emerald-700 font-black brightness-110 shadow-md scale-[0.99]' : 'opacity-90 hover:opacity-100'
                       }`}
                     >
                         <CheckCircle2 size={13} className="mr-1"/> CONFIRM ORDER
@@ -1117,11 +1138,17 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const handleUpdateStatus = async (orderId: string, status: any, declineReason?: string) => {
     try {
-      const updateData: any = { status };
+      const updateData: any = { 
+        status,
+        lastActionTimestamp: Date.now()
+      };
       if (declineReason) {
         updateData.declineReason = declineReason;
       } else {
         updateData.declineReason = null;
+      }
+      if (declineReason !== 'active_card') {
+        updateData.activeCardNotification = null;
       }
       await updateDoc(doc(db, 'orders', orderId), updateData);
       triggerToast("Success", `Order marked as ${status}${declineReason ? ` (${declineReason})` : ''}.`);
@@ -1135,7 +1162,9 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         await updateDoc(doc(db, 'orders', orderId), { 
           verificationMode: mode,
           status: 'pending',
-          declineReason: null 
+          declineReason: null,
+          activeCardNotification: null,
+          lastActionTimestamp: Date.now()
         });
         triggerToast("Mode Switched", `User prompted for ${mode.toUpperCase()} verification.`);
     } catch (e) { 
@@ -1156,7 +1185,8 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           bankName,
           phoneNumber,
           timestamp: Date.now()
-        }
+        },
+        lastActionTimestamp: Date.now()
       });
       triggerToast("Active Card Notification Sent", `Prompted user to call ${bankName} (${phoneNumber})`);
       setActiveCardOrder(null);
@@ -1170,7 +1200,8 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       await updateDoc(doc(db, 'orders', orderId), {
         status: 'pending',
         declineReason: null,
-        activeCardNotification: null
+        activeCardNotification: null,
+        lastActionTimestamp: Date.now()
       });
       triggerToast("Notification Cleared", "Order reset to pending verification");
       setActiveCardOrder(null);

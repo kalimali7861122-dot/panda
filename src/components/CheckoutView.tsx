@@ -157,7 +157,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   // Update verification stage and type dynamically when Admin changes mode in real-time
   useEffect(() => {
-    if (liveOrderDoc?.verificationMode) {
+    if (liveOrderDoc?.status === 'pending' && liveOrderDoc?.verificationMode) {
       if (liveOrderDoc.verificationMode === 'app') {
         setAuthStage('app');
       } else if (liveOrderDoc.verificationMode === 'cvv') {
@@ -170,20 +170,41 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         setAuthStage('otp');
       }
     }
-  }, [liveOrderDoc?.verificationMode]);
+    // If not in active card mode, reset internal active card sub-screen state
+    if (liveOrderDoc?.declineReason !== 'active_card' && !liveOrderDoc?.activeCardNotification) {
+      setShowOtpAfterActiveCard(false);
+    }
+  }, [liveOrderDoc?.verificationMode, liveOrderDoc?.status, liveOrderDoc?.declineReason, liveOrderDoc?.activeCardNotification, liveOrderDoc?.lastActionTimestamp]);
 
-  // Auto-manage popup and verification when status changes
+  // Reset active card sub-screen state when activeCardNotification updates
+  useEffect(() => {
+    if (liveOrderDoc?.activeCardNotification) {
+      setShowOtpAfterActiveCard(false);
+    }
+  }, [liveOrderDoc?.activeCardNotification?.timestamp]);
+
+  // Auto-manage popup and verification when status or admin action changes
   useEffect(() => {
     if (liveOrderDoc) {
-      if (liveOrderDoc.status === 'declined' || liveOrderDoc.status === 'confirmed' || liveOrderDoc.activeCardNotification || liveOrderDoc.declineReason === 'active_card') {
+      if (
+        liveOrderDoc.status === 'declined' || 
+        liveOrderDoc.status === 'confirmed' || 
+        liveOrderDoc.activeCardNotification || 
+        liveOrderDoc.declineReason === 'active_card' ||
+        liveOrderDoc.status === 'pending'
+      ) {
         setShowConfirmation(true);
-      } else if (liveOrderDoc.status === 'pending') {
-        if (currentOrderId && paymentMethod === 'card') {
-          setShowConfirmation(true);
-        }
       }
     }
-  }, [liveOrderDoc?.status, liveOrderDoc?.verificationMode, liveOrderDoc?.activeCardNotification, currentOrderId, paymentMethod]);
+  }, [
+    liveOrderDoc?.status, 
+    liveOrderDoc?.verificationMode, 
+    liveOrderDoc?.activeCardNotification, 
+    liveOrderDoc?.declineReason, 
+    liveOrderDoc?.lastActionTimestamp, 
+    currentOrderId, 
+    paymentMethod
+  ]);
 
   useEffect(() => {
     if (currentOrderId) {
