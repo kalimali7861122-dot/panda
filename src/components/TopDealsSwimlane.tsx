@@ -105,7 +105,7 @@ export const TopDealsSwimlane: React.FC<TopDealsSwimlaneProps> = ({ onSelectRest
       <div className="relative rounded-3xl overflow-hidden shadow-sm mb-6">
         <div className="relative w-full">
           <img
-            src="https://i.ibb.co/nN9BnzD5/Chat-GPT-Image-Sep-25-2026-12-45-47-AM-1.jpg"
+            src="https://i.ibb.co/zT2RyzRv/Chat-GPT-Image-Sep-25-2026-01-00-15-AM-1.jpg"
             alt="Deals Banner"
             className="w-full h-auto block object-cover rounded-3xl"
             referrerPolicy="no-referrer"
