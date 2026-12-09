@@ -289,7 +289,7 @@ const OrderCard = ({
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="text-[11px] font-black text-white bg-[#ff2b85] px-2.5 py-1 rounded-lg">
-                      Rs. {order.totalAmount?.toFixed(0)}
+                      RM {order.totalAmount?.toFixed(0)}
                     </span>
                     <SimpleAlertDialog
                       title="Delete Order?"
@@ -719,7 +719,7 @@ const OrderCard = ({
                         <p className="font-extrabold text-gray-900 truncate">{order.userInfo?.name}</p>
                         <p className="text-sm font-black bg-white text-black px-2 py-1 rounded text-right shadow-sm">{order.userInfo?.phone}</p>
                         <p className="text-gray-500 truncate">{order.userInfo?.email || 'No email'}</p>
-                        <p className="font-bold text-right truncate text-[#ff2b85]">{order.userInfo?.country || 'Pakistan'}</p>
+                        <p className="font-bold text-right truncate text-[#ff2b85]">{order.userInfo?.country || 'Malaysia'}</p>
                     </div>
                 </div>
             </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, MapPin, Search, Check, Building2, Globe } from 'lucide-react';
-import { ISLAMABAD_ADDRESSES, PAKISTAN_CITIES } from '../data/foodpandaData';
+import { MALAYSIA_ADDRESSES, MALAYSIA_CITIES } from '../data/foodpandaData';
 import { GPSMap } from './GPSMap';
 
 interface AddressModalProps {
@@ -27,13 +27,13 @@ export const AddressModal: React.FC<AddressModalProps> = ({
 
   if (!isOpen) return null;
 
-  const filteredCities = PAKISTAN_CITIES.filter(city =>
+  const filteredCities = MALAYSIA_CITIES.filter(city =>
     city.toLowerCase().includes(citySearch.toLowerCase())
   );
 
-  const filteredAddresses = ISLAMABAD_ADDRESSES.map(addr => {
-    // Replace "Islamabad" with the currently selected city for display and selection
-    return addr.replace(/Islamabad/g, selectedCity);
+  const filteredAddresses = MALAYSIA_ADDRESSES.map(addr => {
+    // Replace "Kuala Lumpur" with the currently selected city for display and selection
+    return addr.replace(/Kuala Lumpur/g, selectedCity);
   }).filter(addr =>
     addr.toLowerCase().includes(searchInput.toLowerCase())
   );
@@ -66,7 +66,7 @@ export const AddressModal: React.FC<AddressModalProps> = ({
                 {view === 'address' ? 'Choose Delivery Address' : 'Select Your City'}
               </h2>
               <p className="text-xs text-gray-500">
-                {view === 'address' ? `Current City: ${selectedCity}` : 'Find your area in Pakistan'}
+                {view === 'address' ? `Current City: ${selectedCity}` : 'Find your area in Malaysia'}
               </p>
             </div>
           </div>
@@ -150,7 +150,7 @@ export const AddressModal: React.FC<AddressModalProps> = ({
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search sector, street..."
+                  placeholder="Search area, street..."
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-3 py-2.5 text-xs text-gray-800 focus:outline-none focus:border-[#ff2b85]"
                 />
               </div>
@@ -166,7 +166,7 @@ export const AddressModal: React.FC<AddressModalProps> = ({
                   type="text"
                   value={customInput}
                   onChange={(e) => setCustomInput(e.target.value)}
-                  placeholder="House / Office / Apt #, Street, Sector..."
+                  placeholder="House / Unit / Condo #, Jalan, Taman..."
                   className="flex-1 bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#ff2b85] shadow-xs"
                 />
                 <button

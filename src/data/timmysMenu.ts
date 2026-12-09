@@ -390,7 +390,7 @@ export const TIMMYS_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'Islamabad',
-  city: 'Islamabad',
+  address: 'Kuala Lumpur',
+  city: 'Kuala Lumpur',
   menu: TIMMYS_MENU
 };

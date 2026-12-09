@@ -48,7 +48,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ onSignUpClick, isLogge
                 </svg>
               </div>
               <div className="absolute -bottom-2 bg-yellow-400 text-yellow-950 font-black text-[10px] px-2 py-0.5 rounded-full shadow border border-yellow-300">
-                0 Rs. Delivery
+                0 RM Delivery
               </div>
             </div>
           </div>

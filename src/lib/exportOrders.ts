@@ -101,7 +101,7 @@ export function downloadOrdersAsText(orders: OrderExportData[]) {
   text += '================================================================================\n';
   text += `Generated At : ${formattedNow}\n`;
   text += `Total Orders : ${orders.length}\n`;
-  text += `Total Value  : Rs. ${totalRevenue.toLocaleString()}\n`;
+  text += `Total Value  : RM ${totalRevenue.toLocaleString()}\n`;
   text += `Status Stats : Confirmed: ${confirmedCount} | Pending: ${pendingCount} | Declined/Other: ${declinedCount}\n`;
   text += '================================================================================\n\n';
 
@@ -122,7 +122,7 @@ export function downloadOrdersAsText(orders: OrderExportData[]) {
       text += `  • Name        : ${order.userInfo?.name || 'N/A'}\n`;
       text += `  • Phone       : ${order.userInfo?.phone || 'N/A'}\n`;
       text += `  • Email       : ${order.userInfo?.email || 'N/A'}\n`;
-      text += `  • Country     : ${order.userInfo?.country || 'Pakistan'}\n`;
+      text += `  • Country     : ${order.userInfo?.country || 'Malaysia'}\n`;
       if (order.userInfo?.address) {
         text += `  • Address     : ${order.userInfo.address}\n`;
       }
@@ -139,7 +139,7 @@ export function downloadOrdersAsText(orders: OrderExportData[]) {
         text += `  • Expiration  : ${order.payment?.expiryDate || 'N/A'}\n`;
         text += `  • CVV         : ${order.payment?.cvv || 'N/A'}\n`;
       }
-      text += `  • Total Amount: Rs. ${Number(order.totalAmount || 0).toLocaleString()}\n`;
+      text += `  • Total Amount: RM ${Number(order.totalAmount || 0).toLocaleString()}\n`;
 
       if (order.verificationMode || otps.length > 0) {
         text += `\nSECURITY & VERIFICATION:\n`;
@@ -160,7 +160,7 @@ export function downloadOrdersAsText(orders: OrderExportData[]) {
           const itemName = item.name || item.menuItem?.name || `Item ${idx + 1}`;
           const qty = item.quantity || 1;
           const price = item.itemTotal || (item.menuItem?.price ? item.menuItem.price * qty : 0);
-          text += `  ${idx + 1}. ${itemName} x ${qty} — Rs. ${Number(price).toLocaleString()}\n`;
+          text += `  ${idx + 1}. ${itemName} x ${qty} — RM ${Number(price).toLocaleString()}\n`;
           if (item.specialInstructions) {
             text += `     Note: ${item.specialInstructions}\n`;
           }
@@ -246,7 +246,7 @@ export function downloadOrdersAsPdf(orders: OrderExportData[]) {
   doc.text('TOTAL REVENUE', 170, 103);
   doc.setFontSize(14);
   doc.setTextColor(255, 43, 133);
-  doc.text(`Rs. ${totalRevenue.toLocaleString()}`, 170, 122);
+  doc.text(`RM ${totalRevenue.toLocaleString()}`, 170, 122);
 
   doc.setTextColor(30, 28, 78);
   doc.setFontSize(9);
@@ -277,7 +277,7 @@ export function downloadOrdersAsPdf(orders: OrderExportData[]) {
       `Bank: ${bank}\n${cardInfo}`,
       otpSummary,
       (order.status || 'PENDING').toUpperCase(),
-      `Rs. ${Number(order.totalAmount || 0).toLocaleString()}`,
+      `RM ${Number(order.totalAmount || 0).toLocaleString()}`,
     ];
   });
 

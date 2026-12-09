@@ -316,6 +316,6 @@ export const OPTP_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'Islamabad',
+  address: 'Kuala Lumpur',
   menu: OPTP_MENU
 };

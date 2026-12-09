@@ -28,13 +28,13 @@ export const Footer: React.FC = () => {
           </div>
 
           <div>
-            <h4 className="font-bold text-gray-900 mb-3 text-sm">Top Cities in Pakistan</h4>
+            <h4 className="font-bold text-gray-900 mb-3 text-sm">Top Cities in Malaysia</h4>
             <ul className="space-y-2">
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors font-semibold text-[#ff2b85]">Karachi</a></li>
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Lahore</a></li>
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Faisalabad</a></li>
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Rawalpindi</a></li>
-              <li><a href="#" className="hover:text-[#ff2b85] transition-colors font-bold text-[#ff2b85]">Islamabad</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors font-semibold text-[#ff2b85]">Kuala Lumpur</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">George Town</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Johor Bahru</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors">Ipoh</a></li>
+              <li><a href="#" className="hover:text-[#ff2b85] transition-colors font-bold text-[#ff2b85]">Malacca</a></li>
             </ul>
           </div>
 
@@ -70,12 +70,12 @@ export const Footer: React.FC = () => {
             <div className="w-5 h-5 bg-[#ff2b85] rounded-md flex items-center justify-center text-white text-[10px] font-black">
               fp
             </div>
-            <span>© 2026 foodpanda Pakistan Delivery Hero SE. All rights reserved.</span>
+            <span>© 2026 foodpanda Malaysia Delivery Hero SE. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-4">
             <a href="#" className="hover:text-gray-600 transition-colors">Privacy</a>
             <a href="#" className="hover:text-gray-600 transition-colors">Security</a>
-            <a href="#" className="hover:text-gray-600 transition-colors">Islamabad Delivery</a>
+            <a href="#" className="hover:text-gray-600 transition-colors">Kuala Lumpur Delivery</a>
           </div>
         </div>
       </div>

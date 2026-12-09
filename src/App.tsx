@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { PromoBanner } from './components/PromoBanner';
-import { CuisineSwimlane } from './components/CuisineSwimlane';
 import { DailyDealsSwimlane } from './components/DailyDealsSwimlane';
-import { HomechefsSwimlane } from './components/HomechefsSwimlane';
 import { AppDownloadBanner } from './components/AppDownloadBanner';
 import { RestaurantGrid } from './components/RestaurantGrid';
 import { RestaurantPage } from './components/RestaurantPage';
@@ -13,7 +11,7 @@ import { AddressModal } from './components/AddressModal';
 import { AuthModal } from './components/AuthModal';
 import { CityBottomInfo } from './components/CityBottomInfo';
 import { Footer } from './components/Footer';
-import { CUISINES_DATA, HOMECHEFS_DATA, ALL_RESTAURANTS_DATA } from './data/foodpandaData';
+import { HOMECHEFS_DATA, ALL_RESTAURANTS_DATA, MALAYSIA_CITIES } from './data/foodpandaData';
 import { Restaurant, MenuItem, CartItem, Order, FilterState } from './types';
 import { BankOfferBanner } from './components/BankOfferBanner';
 import { TopDealsSwimlane } from './components/TopDealsSwimlane';
@@ -38,10 +36,16 @@ export default function App() {
 
   // User and Address state
   const [selectedCity, setSelectedCity] = useState<string>(() => {
-    return localStorage.getItem('foodpanda_selected_city') || 'Islamabad';
+    const saved = localStorage.getItem('foodpanda_selected_city');
+    return saved && MALAYSIA_CITIES.includes(saved) ? saved : 'Kuala Lumpur';
   });
   const [selectedAddress, setSelectedAddress] = useState<string>(() => {
-    return localStorage.getItem('foodpanda_selected_address') || 'H-83, Street 12, Phase 2';
+    const savedCity = localStorage.getItem('foodpanda_selected_city');
+    const savedAddr = localStorage.getItem('foodpanda_selected_address');
+    if (savedCity && MALAYSIA_CITIES.includes(savedCity) && savedAddr) {
+      return savedAddr;
+    }
+    return 'No. 45, Jalan Bukit Bintang';
   });
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
 
@@ -239,7 +243,7 @@ export default function App() {
         content_ids: [item.id],
         content_type: 'product',
         value: getDiscountedPrice(item.price) * quantity,
-        currency: 'PKR'
+        currency: 'MYR'
       });
     }
 
@@ -394,18 +398,6 @@ export default function App() {
             onAddToCart={handleAddToCart}
           />
 
-          {/* Cuisines for you Swimlane */}
-          <CuisineSwimlane
-            cuisines={CUISINES_DATA}
-            selectedCuisine={filterState.selectedCuisine}
-            onSelectCuisine={(cuisine) =>
-              setFilterState(prev => ({
-                ...prev,
-                selectedCuisine: cuisine
-              }))
-            }
-          />
-
           {/* Your daily deals Swimlane */}
           <DailyDealsSwimlane
             onSelectDeal={(code) => {
@@ -413,16 +405,6 @@ export default function App() {
               setIsCartOpen(true);
             }}
           />
-
-          {/* Homechefs - flat 15% off Swimlane */}
-          {!filterState.searchQuery && !filterState.selectedCuisine && (
-            <HomechefsSwimlane
-              restaurants={HOMECHEFS_DATA}
-              favorites={favorites}
-              onToggleFavorite={handleToggleFavorite}
-              onSelectRestaurant={handleOpenRestaurantPage}
-            />
-          )}
 
           {/* All restaurants Grid (Includes Pizza Max, Domino's, etc.) */}
           <RestaurantGrid
@@ -455,7 +437,7 @@ export default function App() {
               <span>View Your Cart</span>
             </div>
             <span>
-              Rs. {Math.round(cartItems.reduce((acc, it) => acc + it.itemTotal, 0))}
+              RM {Math.round(cartItems.reduce((acc, it) => acc + it.itemTotal, 0))}
             </span>
           </button>
         </div>
@@ -487,7 +469,7 @@ export default function App() {
             const total = cartItems.reduce((acc, it) => acc + it.itemTotal, 0);
             window.fbq('track', 'InitiateCheckout', {
               value: total,
-              currency: 'PKR',
+              currency: 'MYR',
               num_items: cartItems.reduce((acc, it) => acc + it.quantity, 0)
             });
           }

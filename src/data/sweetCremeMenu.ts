@@ -830,7 +830,7 @@ export const SWEET_CREME_RESTAURANT: Restaurant = {
   originalDeliveryFee: 99,
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
-  address: 'Islamabad',
-  city: 'Islamabad',
+  address: 'Kuala Lumpur',
+  city: 'Kuala Lumpur',
   menu: SWEET_CREME_MENU
 };

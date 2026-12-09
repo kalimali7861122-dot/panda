@@ -59,7 +59,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
   isFavorite,
   onToggleFavorite,
   selectedAddress,
-  selectedCity = 'Islamabad'
+  selectedCity = 'Kuala Lumpur'
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -318,11 +318,11 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                 {restaurant.deliveryFee === 0 ? (
                   <span className="font-extrabold text-emerald-600">Free</span>
                 ) : (
-                  <span className="font-extrabold text-gray-900">Rs. {restaurant.deliveryFee}</span>
+                  <span className="font-extrabold text-gray-900">RM {restaurant.deliveryFee}</span>
                 )}
               </div>
               <div className="text-gray-500 hidden md:block">
-                Min. order: <span className="font-bold text-gray-800">Rs. 249</span>
+                Min. order: <span className="font-bold text-gray-800">RM 24</span>
               </div>
             </div>
 
@@ -457,10 +457,10 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                               <div className="flex items-center justify-between pt-1 border-t border-gray-50">
                                 <div className="flex items-baseline gap-1.5">
                                   <span className="font-black text-gray-900 text-sm sm:text-base">
-                                    Rs. {getDiscountedPrice(item.price)}
+                                    RM {getDiscountedPrice(item.price)}
                                   </span>
                                   <span className="text-xs line-through text-gray-400 font-medium">
-                                    Rs. {item.price}
+                                    RM {item.price}
                                   </span>
                                   <span className="text-[10px] bg-pink-100 text-[#ff2b85] px-1 py-0.5 rounded font-black">
                                     40% OFF
@@ -577,8 +577,8 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                             {cartItem.menuItem.name}
                           </p>
                           <p className="text-[11px] text-gray-500">
-                            <span className="line-through text-gray-400 mr-1">Rs. {cartItem.menuItem.price}</span>
-                            <span className="text-[#ff2b85] font-bold">Rs. {getDiscountedPrice(cartItem.menuItem.price)}</span> × {cartItem.quantity}
+                            <span className="line-through text-gray-400 mr-1">RM {cartItem.menuItem.price}</span>
+                            <span className="text-[#ff2b85] font-bold">RM {getDiscountedPrice(cartItem.menuItem.price)}</span> × {cartItem.quantity}
                           </p>
                         </div>
 
@@ -602,7 +602,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                         </div>
 
                         <span className="text-xs font-black text-gray-900 min-w-[55px] text-right">
-                          Rs. {cartItem.itemTotal}
+                          RM {cartItem.itemTotal}
                         </span>
                       </div>
                     ))}
@@ -637,16 +637,16 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                   <div className="mt-4 pt-3 border-t border-gray-100 space-y-1.5 text-xs">
                     <div className="flex justify-between text-gray-600">
                       <span>Subtotal</span>
-                      <span className="font-bold text-gray-900">Rs. {Math.round(originalSubtotal)}</span>
+                      <span className="font-bold text-gray-900">RM {Math.round(originalSubtotal)}</span>
                     </div>
                     <div className="flex justify-between text-emerald-600 font-bold">
                       <span>Online payment 40% discount</span>
-                      <span>- Rs. {Math.round(onlineDiscount)}</span>
+                      <span>- RM {Math.round(onlineDiscount)}</span>
                     </div>
                     {voucherDiscount > 0 && (
                       <div className="flex justify-between text-emerald-600 font-bold">
                         <span>Voucher Discount ({appliedDiscount}%)</span>
-                        <span>- Rs. {Math.round(voucherDiscount)}</span>
+                        <span>- RM {Math.round(voucherDiscount)}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-gray-600">
@@ -655,8 +655,8 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                     </div>
 
                     <div className="pt-2 border-t border-gray-100 flex justify-between items-baseline text-sm font-black text-gray-900">
-                      <span>Total (incl. VAT)</span>
-                      <span className="text-base text-[#ff2b85]">Rs. {Math.round(grandTotal)}</span>
+                      <span>Total (incl. SST)</span>
+                      <span className="text-base text-[#ff2b85]">RM {Math.round(grandTotal)}</span>
                     </div>
                   </div>
                 )}
@@ -670,7 +670,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
                     className="w-full bg-[#ff2b85] hover:bg-[#e02075] text-white py-3.5 px-4 rounded-2xl font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-between"
                   >
                     <span>Proceed to Checkout</span>
-                    <span>Rs. {grandTotal}</span>
+                    <span>RM {grandTotal}</span>
                   </button>
                   <p className="text-[10px] text-gray-400 text-center mt-2 flex items-center justify-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-emerald-600" />
@@ -696,7 +696,7 @@ export const RestaurantPage: React.FC<RestaurantPageProps> = ({
               </span>
               <span>View Cart • {restaurant.name}</span>
             </div>
-            <span>Rs. {grandTotal}</span>
+            <span>RM {grandTotal}</span>
           </button>
         </div>
       )}

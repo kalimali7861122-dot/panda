@@ -418,6 +418,6 @@ export const HARDEES_RESTAURANT: Restaurant = {
   isSuperRestaurant: true,
   inStorePrice: true,
   dealTag: 'Flat 50% OFF',
-  address: 'Islamabad',
+  address: 'Kuala Lumpur',
   menu: HARDEES_MENU
 };
