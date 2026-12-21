@@ -7,7 +7,10 @@ import { STARBUCKS_RESTAURANT } from "./starbucksMenu";
 import { PIZZA_HUT_RESTAURANT } from "./pizzaHutMenu";
 import { MARRYBROWN_RESTAURANT } from "./marrybrownMenu";
 import { KFC_RESTAURANT } from "./kfcMenu";
-import wokoListingImg from "../assets/images/regenerated_image_1796112503680.png";
+import { JOLLIBEE_RESTAURANT } from "./jollibeeMenu";
+import { NASI_LEMAK_SALEHA_RESTAURANT } from "./nasiLemakSalehaMenu";
+import { MAT_ROCK_RESTAURANT } from "./matRockMenu";
+import { PASTA_PANAS_RESTAURANT } from "./pastaPanasMenu";
 
 export const CUISINES_DATA: Cuisine[] = [
   { id: '86', name: 'Fast Food', image: 'https://images.deliveryhero.io/image/foodpanda/cuisine-images/pk/86.png', code: '86' },
@@ -280,6 +283,10 @@ export const HOMECHEFS_DATA: Restaurant[] = [
 
 export const ALL_RESTAURANTS_DATA: Restaurant[] = [
   KFC_RESTAURANT,
+  JOLLIBEE_RESTAURANT,
+  NASI_LEMAK_SALEHA_RESTAURANT,
+  MAT_ROCK_RESTAURANT,
+  PASTA_PANAS_RESTAURANT,
   MARRYBROWN_RESTAURANT,
   MCDONALDS_RESTAURANT,
   BURGER_KING_RESTAURANT,
@@ -336,27 +343,6 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
     ]
   },
   {
-    id: 'lr69',
-    name: "Rina's Kitchenette - Islamabad",
-    slug: 'rinas-kitchenette-islamabad',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/lr69-listing.jpg?width=400&height=225',
-    rating: 4.6,
-    reviewCount: '96',
-    deliveryTime: 'From 30 min',
-    priceRange: '$$$',
-    cuisines: ['Continental', 'Pakistani', 'Desserts'],
-    deliveryFee: 0,
-    originalDeliveryFee: 229,
-    freeDeliveryFirstOrder: true,
-    isAd: true,
-    dealTag: 'Up to 15% off',
-    address: 'Kuala Lumpur',
-    menu: [
-      { id: 'rk-1', name: 'Buttermilk Fried Chicken Burger', description: 'Crispy golden breast with spicy slaw and herb mayo on toasted brioche.', price: 1150, category: 'Burgers', popular: true },
-      { id: 'rk-2', name: 'Agate Salted Caramel Cake Slice', description: 'Famous layered caramel sponge with velvety cream cheese frosting.', price: 790, category: 'Desserts', popular: true }
-    ]
-  },
-  {
     id: 'sct9',
     name: 'Siddique Samosa & Refreshment Centre',
     slug: 'siddique-samosa-and-refreshment-centre',
@@ -399,49 +385,6 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
       { id: 'dd-1', name: 'Big Boss Smash Burger', description: 'Double smashed beef patties, double cheddar, caramelized onions, signature secret sauce.', price: 1190, category: 'Smash Burgers', popular: true },
       { id: 'dd-2', name: 'Tango Jalapeno Chicken Burger', description: 'Crispy fillet with pickled jalapenos, chipotle glaze, and melted cheese.', price: 950, category: 'Chicken Burgers', popular: true },
       { id: 'dd-3', name: 'Animal Loaded Fries', description: 'Crispy skin-on fries loaded with beef bits, cheese sauce and diced peppers.', price: 690, category: 'Sides' }
-    ]
-  },
-  {
-    id: 'xnoh',
-    name: 'Bundu Khan Islamabad',
-    slug: 'bundu-khan-islamabad',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/xnoh-listing.jpg?width=400&height=225',
-    rating: 4.9,
-    reviewCount: '100+',
-    deliveryTime: 'From 20 min',
-    priceRange: '$$$',
-    cuisines: ['Pakistani', 'BBQ'],
-    deliveryFee: 0,
-    originalDeliveryFee: 159,
-    freeDeliveryFirstOrder: true,
-    isAd: true,
-    dealTag: '15% off',
-    address: 'Kuala Lumpur',
-    menu: [
-      { id: 'bk-1', name: 'Chicken Malai Boti (8 Pcs)', description: 'Melt-in-mouth chicken cubes marinated in heavy cream and mild herbs, char-grilled.', price: 890, category: 'BBQ', popular: true },
-      { id: 'bk-2', name: 'Mutton Seekh Kabab (4 Pcs)', description: 'Finely minced mutton with aromatic spices skewered over open flame.', price: 980, category: 'BBQ', popular: true },
-      { id: 'bk-3', name: 'Roghni Naan', description: 'Rich naan brushed with ghee and sesame seeds.', price: 90, category: 'Breads' }
-    ]
-  },
-  {
-    id: 'f1y9',
-    name: 'WOKO',
-    slug: 'woko',
-    image: wokoListingImg,
-    rating: 4.7,
-    reviewCount: '100+',
-    deliveryTime: 'From 15 min',
-    priceRange: '$$',
-    cuisines: ['Chinese', 'Noodles'],
-    deliveryFee: 0,
-    originalDeliveryFee: 159,
-    freeDeliveryFirstOrder: true,
-    isAd: true,
-    dealTag: 'Up to 35% off',
-    address: 'Kuala Lumpur',
-    menu: [
-      { id: 'wk-1', name: 'Custom Wok Box (Chicken + Egg Noodles)', description: 'Build your own box with choice of Asian sauces, broccoli, and peppers.', price: 790, category: 'Wok Boxes', popular: true },
-      { id: 'wk-2', name: 'Crispy Dynamite Prawns (6 Pcs)', description: 'Battered jumbo prawns tossed in spicy dynamite sauce.', price: 890, category: 'Appetizers' }
     ]
   },
   {
@@ -533,25 +476,6 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
       },
       { id: 'kc-1', name: 'Kruncheese Loaded Cheese Burger', description: 'Crispy fried chicken drenched in molten cheddar cheese sauce.', price: 790, category: 'Burgers' },
       { id: 'kc-2', name: 'Crispy Fried Chicken Strips (5 Pcs)', description: 'Golden crunchy strips served with honey mustard dip.', price: 540, category: 'Fried Chicken' }
-    ]
-  },
-  {
-    id: 'kqdx',
-    name: 'Karachi Naseeb biryani & murgh pulao',
-    slug: 'karachi-naseeb-biryani-and-murgh-pulao-kqdx',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/kqdx-listing.jpg?width=400&height=225',
-    rating: 4.7,
-    reviewCount: '100+',
-    deliveryTime: 'From 10 min',
-    priceRange: '$',
-    cuisines: ['Pakistani', 'Biryani'],
-    deliveryFee: 0,
-    originalDeliveryFee: 69,
-    freeDeliveryFirstOrder: true,
-    dealTag: '15% off',
-    address: 'Kuala Lumpur',
-    menu: [
-      { id: 'kn-1', name: 'Special Chicken Biryani Double', description: 'Authentic Karachi spicy biryani with 2 chicken pieces and aloo.', price: 490, category: 'Biryani', popular: true }
     ]
   },
   {
