@@ -820,7 +820,7 @@ export const SWEET_CREME_RESTAURANT: Restaurant = {
   name: 'Sweet Creme',
   slug: 'sweet-creme',
   image: 'https://images.deliveryhero.io/image/fd-pk/Products/95103593.jpg?width=800',
-  logo: 'https://images.deliveryhero.io/image/fd-pk/LH/nuqa-listing.jpg',
+  logo: 'https://images.deliveryhero.io/image/fd-pk/pk-logos/cz0it-logo.jpg',
   rating: 4.8,
   reviewCount: '1000+',
   deliveryTime: '20-35 min',

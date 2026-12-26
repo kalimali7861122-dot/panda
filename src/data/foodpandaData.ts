@@ -1064,27 +1064,6 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
     ]
   },
   {
-    id: 'f1y9',
-    name: 'WOKO',
-    slug: 'woko',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/f1y9-listing.jpg?width=400&height=225',
-    rating: 4.7,
-    reviewCount: '100+',
-    deliveryTime: 'From 15 min',
-    priceRange: '$$',
-    cuisines: ['Chinese', 'Noodles'],
-    deliveryFee: 0,
-    originalDeliveryFee: 159,
-    freeDeliveryFirstOrder: true,
-    isAd: true,
-    dealTag: 'Up to 35% off',
-    address: 'Islamabad',
-    menu: [
-      { id: 'wk-1', name: 'Custom Wok Box (Chicken + Egg Noodles)', description: 'Build your own box with choice of Asian sauces, broccoli, and peppers.', price: 790, category: 'Wok Boxes', popular: true },
-      { id: 'wk-2', name: 'Crispy Dynamite Prawns (6 Pcs)', description: 'Battered jumbo prawns tossed in spicy dynamite sauce.', price: 890, category: 'Appetizers' }
-    ]
-  },
-  {
     id: 'ja40',
     name: 'Karachi Student Biryani & Murgh Pulao',
     slug: 'karachi-student-biryani-and-murgh-pulao-ja40',
@@ -1109,7 +1088,7 @@ export const ALL_RESTAURANTS_DATA: Restaurant[] = [
     id: 's7hx',
     name: "Domino's Pizza",
     slug: 'dominos-pizza-f-7',
-    image: 'https://images.deliveryhero.io/image/fd-pk/LH/s7hx-listing.jpg?width=400&height=225',
+    image: 'https://foodpanda.dhmedia.io/image/fd-pk/LH/s8op-listing.jpeg?width=512&height=384&quality=45',
     rating: 4.8,
     reviewCount: '10000+',
     deliveryTime: 'From 40 min',
