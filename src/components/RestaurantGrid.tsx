@@ -21,7 +21,7 @@ export const RestaurantGrid: React.FC<RestaurantGridProps> = ({
   favorites,
   onToggleFavorite,
   onSelectRestaurant,
-  cityName = 'Kuala Lumpur',
+  cityName = 'Islamabad',
   userName
 }) => {
   // Filter logic

@@ -27,7 +27,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onPlaceOrder,
   activeOrder,
   onCloseActiveOrder,
-  selectedCity = 'Kuala Lumpur',
+  selectedCity = 'Islamabad',
   onGoToCheckout
 }) => {
   const [voucherInput, setVoucherInput] = useState('');
@@ -141,13 +141,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <span className="text-gray-800">
                       <strong className="text-gray-900">{it.quantity}x</strong> {it.menuItem.name}
                     </span>
-                    <span className="font-bold text-gray-900">RM {it.itemTotal}</span>
+                    <span className="font-bold text-gray-900">Rs. {it.itemTotal}</span>
                   </div>
                 ))}
               </div>
               <div className="border-t border-gray-200 mt-3 pt-2 flex justify-between text-sm font-extrabold text-gray-900">
                 <span>Total Paid</span>
-                <span className="text-[#ff2b85]">RM {activeOrder.total}</span>
+                <span className="text-[#ff2b85]">Rs. {activeOrder.total}</span>
               </div>
             </div>
           </div>
@@ -261,10 +261,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </h4>
                     <div className="flex items-center gap-1.5 text-xs">
                       <span className="line-through text-gray-400">
-                        RM {item.menuItem.price}
+                        Rs. {item.menuItem.price}
                       </span>
                       <span className="text-[#ff2b85] font-black">
-                        RM {getDiscountedPrice(item.menuItem.price)} each
+                        Rs. {getDiscountedPrice(item.menuItem.price)} each
                       </span>
                     </div>
                   </div>
@@ -290,7 +290,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                   {/* Item Total */}
                   <div className="text-right font-bold text-sm text-gray-900 flex-shrink-0 min-w-[60px]">
-                    RM {item.itemTotal}
+                    Rs. {item.itemTotal}
                   </div>
                 </div>
               ))}
@@ -305,7 +305,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-3 py-2 rounded-xl font-medium">
                   <div className="flex items-center gap-1.5">
                     <Check className="w-4 h-4 text-emerald-600" />
-                    <span>Code <strong>{appliedVoucher.code}</strong> applied (-RM {appliedVoucher.discountAmount})</span>
+                    <span>Code <strong>{appliedVoucher.code}</strong> applied (-Rs. {appliedVoucher.discountAmount})</span>
                   </div>
                   <button
                     onClick={() => setAppliedVoucher(null)}
@@ -355,7 +355,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    {amt === 0 ? 'None' : `RM ${amt}`}
+                    {amt === 0 ? 'None' : `Rs. ${amt}`}
                   </button>
                 ))}
               </div>
@@ -365,7 +365,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="bg-gray-50/80 rounded-2xl p-4 space-y-2 text-xs border border-gray-100">
               <div className="flex justify-between text-gray-600">
                 <span>Subtotal</span>
-                <span className="font-semibold text-gray-900">RM {Math.round(originalSubtotal)}</span>
+                <span className="font-semibold text-gray-900">Rs. {Math.round(originalSubtotal)}</span>
               </div>
 
               <div className="flex justify-between text-pink-600 font-bold">
@@ -373,7 +373,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <Sparkles className="w-3.5 h-3.5 text-[#ff2b85]" />
                   Online Payment Discount (40%)
                 </span>
-                <span className="font-extrabold">- RM {Math.round(onlineDiscount)}</span>
+                <span className="font-extrabold">- Rs. {Math.round(onlineDiscount)}</span>
               </div>
 
               <div className="flex justify-between text-gray-600">
@@ -384,20 +384,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               {appliedVoucher && (
                 <div className="flex justify-between text-emerald-600 font-semibold">
                   <span>Voucher Discount ({appliedVoucher.code})</span>
-                  <span>- RM {Math.round(appliedVoucher.discountAmount)}</span>
+                  <span>- Rs. {Math.round(appliedVoucher.discountAmount)}</span>
                 </div>
               )}
 
               {riderTip > 0 && (
                 <div className="flex justify-between text-gray-600">
                   <span>Rider Tip</span>
-                  <span className="font-semibold text-gray-900">RM {Math.round(riderTip)}</span>
+                  <span className="font-semibold text-gray-900">Rs. {Math.round(riderTip)}</span>
                 </div>
               )}
 
               <div className="border-t border-gray-200 pt-2.5 flex justify-between text-sm font-black text-gray-900">
-                <span>Total (incl. SST)</span>
-                <span className="text-base text-[#ff2b85]">RM {Math.round(total)}</span>
+                <span>Total (incl. GST)</span>
+                <span className="text-base text-[#ff2b85]">Rs. {Math.round(total)}</span>
               </div>
             </div>
 
@@ -473,7 +473,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               }}
               className="w-full py-3.5 rounded-full bg-[#ff2b85] hover:bg-[#e02075] text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 focus:outline-none"
             >
-              <span>Review & Checkout • RM {total}</span>
+              <span>Review & Checkout • Rs. {total}</span>
             </button>
           </div>
         )}

@@ -441,6 +441,6 @@ export const KABABJEES_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'Kuala Lumpur',
+  address: 'Islamabad',
   menu: KABABJEES_MENU
 };

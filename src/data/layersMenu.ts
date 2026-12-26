@@ -471,7 +471,7 @@ export const LAYERS_RESTAURANT: Restaurant = {
   inStorePrice: true,
   dealTag: 'Special Deals Available',
   dealVoucher: 'LAYERS20',
-  address: 'Kuala Lumpur',
-  city: 'Kuala Lumpur',
+  address: 'Islamabad',
+  city: 'Islamabad',
   menu: LAYERS_MENU
 };

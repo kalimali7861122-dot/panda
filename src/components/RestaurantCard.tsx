@@ -35,7 +35,6 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
   const isTimmys = restaurant.id === 'timmys-1' || restaurant.name.toLowerCase().includes('timmy');
   const isPapaJohns = restaurant.id === 'papajohns-pk' || restaurant.name.toLowerCase().includes('papa john');
 
-  const restaurantImage = restaurant.image || restaurant.menu?.find(m => m.image)?.image;
 
   return (
     <div
@@ -45,22 +44,16 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
     >
       {/* Image & Badges Container */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-gray-100">
-        {restaurantImage ? (
-          <img
-            src={restaurantImage}
-            alt={restaurant.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.style.display = 'none';
-            }}
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-pink-50 to-gray-100 flex items-center justify-center text-gray-400 font-bold text-xs">
-            {restaurant.name}
-          </div>
-        )}
+        <img
+          src={restaurant.image}
+          alt={restaurant.name}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          loading="lazy"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.src = 'https://images.deliveryhero.io/image/fd-pk/LH/w1e0-listing.png?width=400&height=225';
+          }}
+        />
 
         {/* Brand Logo floating badge */}
         {isPizzaMax ? (
@@ -197,7 +190,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
             </svg>
             {restaurant.originalDeliveryFee && restaurant.originalDeliveryFee > 0 && (
               <span className="line-through text-gray-400">
-                RM {restaurant.originalDeliveryFee}
+                Rs.{restaurant.originalDeliveryFee}
               </span>
             )}
             <span className="text-[#ff2b85] font-semibold">Free delivery</span>

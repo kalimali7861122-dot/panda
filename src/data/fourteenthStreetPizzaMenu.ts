@@ -468,7 +468,7 @@ export const FOURTEENTH_STREET_PIZZA_RESTAURANT: Restaurant = {
   originalDeliveryFee: 199,
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
-  address: 'Kuala Lumpur',
-  city: 'Kuala Lumpur',
+  address: 'Islamabad',
+  city: 'Islamabad',
   menu: FOURTEENTH_STREET_PIZZA_MENU
 };

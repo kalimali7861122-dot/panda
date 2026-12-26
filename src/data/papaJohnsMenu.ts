@@ -823,9 +823,9 @@ export const PAPA_JOHNS_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  dealTag: 'Delicious Deal RM 1099',
+  dealTag: 'Delicious Deal Rs. 1099',
   dealVoucher: 'PAPAJOHNS',
-  address: 'Bukit Bintang / KLCC, Kuala Lumpur',
-  city: 'Kuala Lumpur',
+  address: 'F-7 Markaz / Blue Area, Islamabad',
+  city: 'Islamabad',
   menu: PAPA_JOHNS_MENU
 };

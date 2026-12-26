@@ -8,26 +8,26 @@ interface GPSMapProps {
 }
 
 const CITY_COORDINATES: { [key: string]: { lat: number; lng: number } } = {
-  'Kuala Lumpur': { lat: 3.1390, lng: 101.6869 },
-  'George Town': { lat: 5.4141, lng: 100.3288 },
-  'Ipoh': { lat: 4.5975, lng: 101.0901 },
-  'Malacca': { lat: 2.1896, lng: 102.2501 },
-  'Johor Bahru': { lat: 1.4927, lng: 103.7414 },
-  'Kota Kinabalu': { lat: 5.9804, lng: 116.0735 },
-  'Kuching': { lat: 1.5533, lng: 110.3592 },
-  'Kota Bharu': { lat: 6.1254, lng: 102.2381 },
-  'Miri': { lat: 4.3995, lng: 113.9914 },
-  'Kuala Terengganu': { lat: 5.3296, lng: 103.1370 },
-  'Putrajaya': { lat: 2.9264, lng: 101.6964 },
-  'Kuantan': { lat: 3.8077, lng: 103.3260 },
-  'Petaling Jaya': { lat: 3.1073, lng: 101.6067 },
-  'Alor Setar': { lat: 6.1248, lng: 100.3678 },
-  'Sandakan': { lat: 5.8402, lng: 118.1179 },
-  'Seremban': { lat: 2.7258, lng: 101.9424 },
-  'Semporna': { lat: 4.4818, lng: 118.6112 },
-  'Batu Ferringhi': { lat: 5.4697, lng: 100.2463 },
-  'Taiping': { lat: 4.8519, lng: 100.7417 },
-  'Port Dickson': { lat: 2.5225, lng: 101.7963 }
+  'Islamabad': { lat: 33.6844, lng: 73.0479 },
+  'Lahore': { lat: 31.5204, lng: 74.3587 },
+  'Karachi': { lat: 24.8607, lng: 67.0011 },
+  'Rawalpindi': { lat: 33.5984, lng: 73.0441 },
+  'Faisalabad': { lat: 31.4504, lng: 73.1350 },
+  'Multan': { lat: 30.1575, lng: 71.5249 },
+  'Peshawar': { lat: 34.0151, lng: 71.5249 },
+  'Quetta': { lat: 30.1798, lng: 66.9750 },
+  'Sialkot': { lat: 32.4945, lng: 74.5229 },
+  'Gujranwala': { lat: 32.1877, lng: 74.1945 },
+  'Hyderabad': { lat: 25.3960, lng: 68.3578 },
+  'Bahawalpur': { lat: 29.3956, lng: 71.6833 },
+  'Sargodha': { lat: 32.0740, lng: 72.6861 },
+  'Sukkur': { lat: 27.7052, lng: 68.8574 },
+  'Larkana': { lat: 27.5589, lng: 68.2099 },
+  'Rahim Yar Khan': { lat: 28.4211, lng: 70.2989 },
+  'Sheikhupura': { lat: 31.7131, lng: 73.9783 },
+  'Jhang': { lat: 31.2691, lng: 72.3164 },
+  'Dera Ghazi Khan': { lat: 30.0489, lng: 70.6403 },
+  'Gujrat': { lat: 32.5736, lng: 74.0789 }
 };
 
 interface SearchSuggestion {
@@ -38,7 +38,7 @@ interface SearchSuggestion {
 }
 
 export const GPSMap: React.FC<GPSMapProps> = ({ selectedCity, searchQuery, onConfirmCoordinates }) => {
-  const defaultCoords = CITY_COORDINATES[selectedCity] || { lat: 3.1390, lng: 101.6869 };
+  const defaultCoords = CITY_COORDINATES[selectedCity] || { lat: 33.6844, lng: 73.0479 };
   const [coords, setCoords] = useState<{ lat: number; lng: number }>(defaultCoords);
   const [resolvedAddress, setResolvedAddress] = useState<string>('');
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'acquiring' | 'success' | 'error'>('idle');
@@ -96,7 +96,7 @@ export const GPSMap: React.FC<GPSMapProps> = ({ selectedCity, searchQuery, onCon
     setIsSearching(true);
     try {
       // Append city and country context to secure highly accurate and relevant local results
-      const fullQuery = `${query}, ${selectedCity}, Malaysia`;
+      const fullQuery = `${query}, ${selectedCity}, Pakistan`;
       const response = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullQuery)}&limit=5`,
         { headers: { 'Accept-Language': 'en' } }

@@ -644,6 +644,6 @@ export const BROADWAY_PIZZA_RESTAURANT: Restaurant = {
   inStorePrice: true,
   dealTag: 'Buy 1 get 1 free',
   dealVoucher: 'BWAYBOGO',
-  address: 'Kuala Lumpur',
+  address: 'Islamabad',
   menu: BROADWAY_PIZZA_MENU
 };

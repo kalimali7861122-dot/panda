@@ -317,6 +317,6 @@ export const SIMPLY_SUFI_RESTAURANT: Restaurant = {
   freeDeliveryFirstOrder: true,
   isSuperRestaurant: true,
   inStorePrice: true,
-  address: 'Kuala Lumpur',
+  address: 'Islamabad',
   menu: SIMPLY_SUFI_MENU
 };

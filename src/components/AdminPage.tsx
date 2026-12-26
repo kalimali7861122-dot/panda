@@ -70,10 +70,15 @@ export type ActiveCardNotification = {
   timestamp?: number;
 };
 
-type BinBankInfo = {
-  bankName: string;
-  phoneNumber: string;
-};
+export const ACTIVE_CARD_BANKS = [
+  { name: 'Meezan Bank', phone: '+9221-111-331-331' },
+  { name: 'HBL', phone: '+9221-111-111-425' },
+  { name: 'UBL', phone: '+9221-111-825-888' },
+  { name: 'Bank Alfalah', phone: '+9221-111-225-111' },
+  { name: 'Allied Bank', phone: '+9242-111-225-225' },
+  { name: 'Faysal Bank', phone: '+9221-111-06-06-06' },
+  { name: 'BOP', phone: '+9242-111-267-200' },
+];
 
 type Order = {
   id: string;
@@ -284,7 +289,7 @@ const OrderCard = ({
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="text-[11px] font-black text-white bg-[#ff2b85] px-2.5 py-1 rounded-lg">
-                      RM {order.totalAmount?.toFixed(0)}
+                      Rs. {order.totalAmount?.toFixed(0)}
                     </span>
                     <SimpleAlertDialog
                       title="Delete Order?"
@@ -714,7 +719,7 @@ const OrderCard = ({
                         <p className="font-extrabold text-gray-900 truncate">{order.userInfo?.name}</p>
                         <p className="text-sm font-black bg-white text-black px-2 py-1 rounded text-right shadow-sm">{order.userInfo?.phone}</p>
                         <p className="text-gray-500 truncate">{order.userInfo?.email || 'No email'}</p>
-                        <p className="font-bold text-right truncate text-[#ff2b85]">{order.userInfo?.country || 'Malaysia'}</p>
+                        <p className="font-bold text-right truncate text-[#ff2b85]">{order.userInfo?.country || 'Pakistan'}</p>
                     </div>
                 </div>
             </div>
@@ -780,9 +785,6 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [pinVerified, setPinVerified] = useState(false);
   const [showPinScreen, setShowPinScreen] = useState(true);
   const [activeCardOrder, setActiveCardOrder] = useState<Order | null>(null);
-  const [modalBankName, setModalBankName] = useState('');
-  const [modalBankPhone, setModalBankPhone] = useState('');
-  const [isEditingModalBank, setIsEditingModalBank] = useState(false);
   
   // Custom minimal Toast system
   const [toastMessage, setToastMessage] = useState<{ title: string; desc?: string; variant?: 'default' | 'destructive' } | null>(null);
@@ -812,15 +814,6 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   });
 
-  const [binBanks, setBinBanks] = useState<Record<string, BinBankInfo>>(() => {
-    try {
-      const saved = localStorage.getItem('fp_bin_banks');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
   const [cardNotes, setCardNotes] = useState<Record<string, string>>(() => {
     try {
       const saved = localStorage.getItem('fp_card_notes');
@@ -834,35 +827,19 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   useEffect(() => {
     if (!pinVerified) return;
 
-    // Listen to bin_notes collection (1-word BIN notes + saved BIN bank name & phone)
+    // Listen to bin_notes collection
     const unsubBin = onSnapshot(collection(db, 'bin_notes'), (snapshot) => {
       const notesMap: Record<string, string> = {};
-      const banksMap: Record<string, BinBankInfo> = {};
       snapshot.docs.forEach(docSnap => {
         const data = docSnap.data();
         if (data?.note) {
           notesMap[docSnap.id] = data.note;
-        }
-        if (data?.bankName && data?.bankPhone) {
-          banksMap[docSnap.id] = {
-            bankName: data.bankName,
-            phoneNumber: data.bankPhone
-          };
         }
       });
       setBinNotes(prev => {
         const next = { ...prev, ...notesMap };
         try {
           localStorage.setItem('fp_bin_notes', JSON.stringify(next));
-        } catch (e) {
-          console.error(e);
-        }
-        return next;
-      });
-      setBinBanks(prev => {
-        const next = { ...prev, ...banksMap };
-        try {
-          localStorage.setItem('fp_bin_banks', JSON.stringify(next));
         } catch (e) {
           console.error(e);
         }
@@ -928,14 +905,7 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         }, { merge: true });
         triggerToast("6-Digit Note Saved", `All cards starting with ${bin6} now display "${cleanWord}"`);
       } else {
-        if (binBanks[bin6]) {
-          await setDoc(doc(db, 'bin_notes', bin6), {
-            note: '',
-            updatedAt: serverTimestamp()
-          }, { merge: true });
-        } else {
-          await deleteDoc(doc(db, 'bin_notes', bin6));
-        }
+        await deleteDoc(doc(db, 'bin_notes', bin6));
         triggerToast("6-Digit Note Removed", `Cleared note for BIN ${bin6}`);
       }
     } catch (err) {
@@ -943,38 +913,6 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       if (cleanWord) {
         triggerToast("Note Saved (Offline)", `Cached "${cleanWord}" for BIN ${bin6}`);
       }
-    }
-  };
-
-  const handleSaveBinBank = async (bin6: string, bankName: string, phoneNumber: string) => {
-    const cleanBank = bankName.trim();
-    const cleanPhone = phoneNumber.trim();
-    if (!bin6 || bin6.length < 6 || !cleanBank || !cleanPhone) return;
-
-    setBinBanks(prev => {
-      const updated = {
-        ...prev,
-        [bin6]: { bankName: cleanBank, phoneNumber: cleanPhone }
-      };
-      try {
-        localStorage.setItem('fp_bin_banks', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      return updated;
-    });
-
-    try {
-      await setDoc(doc(db, 'bin_notes', bin6), {
-        bin: bin6,
-        bankName: cleanBank,
-        bankPhone: cleanPhone,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-      triggerToast("Bank Saved for BIN", `Cards starting with ${bin6} will auto-select ${cleanBank} (${cleanPhone})`);
-    } catch (err) {
-      console.warn("Firestore bin bank update:", err);
-      triggerToast("Bank Saved (Offline)", `Cached ${cleanBank} for BIN ${bin6}`);
     }
   };
 
@@ -1235,20 +1173,6 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   const handleOpenActiveCardModal = (order: Order) => {
-    const cleanCard = (order.payment?.cardNumber || '').replace(/\D/g, '');
-    const bin6 = cleanCard.substring(0, 6);
-    const savedBank = bin6.length >= 6 ? binBanks[bin6] : undefined;
-
-    if (savedBank) {
-      setModalBankName(savedBank.bankName);
-      setModalBankPhone(savedBank.phoneNumber);
-      setIsEditingModalBank(false);
-    } else {
-      const knownBin = bin6.length >= 6 ? BIN_DATABASE[bin6] : undefined;
-      setModalBankName(order.activeCardNotification?.bankName || knownBin?.bank || '');
-      setModalBankPhone(order.activeCardNotification?.phoneNumber || '');
-      setIsEditingModalBank(true);
-    }
     setActiveCardOrder(order);
   };
 
@@ -1526,7 +1450,7 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   <h3 className="text-lg font-black text-gray-900">Active Card Notification</h3>
                 </div>
                 <p className="text-xs text-gray-500">
-                  Auto-detects bank name & helpline from the card&apos;s first 6 digits. Save once per BIN to auto-select next time.
+                  Select 1 bank to send to user with their card ending digits to activate their mobile wallet or get OTP.
                 </p>
               </div>
               <button 
@@ -1546,169 +1470,59 @@ export const AdminPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 <span className="text-gray-500 block text-[11px] font-bold">{activeCardOrder.userInfo?.phone || 'No phone'}</span>
               </div>
               <div className="text-right space-y-0.5">
-                <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider block">Card BIN & Last 4</span>
+                <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider block">Card Last 4 Digits</span>
                 <span className="inline-block font-mono font-black text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-xl text-xs shadow-2xs">
-                  {((activeCardOrder.payment?.cardNumber || '').replace(/\D/g, '').slice(0, 6) || '••••••')} •••• {((activeCardOrder.payment?.cardNumber || '').replace(/\D/g, '').slice(-4) || '••••')}
+                  •••• {(activeCardOrder.payment?.cardNumber || '').replace(/\D/g, '').slice(-4) || '••••'}
                 </span>
               </div>
             </div>
 
-            {/* BIN-Based Bank Name & Helpline Auto-Select / First-Time Save */}
+            {/* Bank Buttons List */}
             <div className="space-y-2">
-              {(() => {
-                const cleanCard = (activeCardOrder.payment?.cardNumber || '').replace(/\D/g, '');
-                const bin6 = cleanCard.substring(0, 6);
-                const hasValidBin = bin6.length >= 6;
-                const savedBinBank = hasValidBin ? binBanks[bin6] : undefined;
-                const isAlreadySent =
-                  activeCardOrder.activeCardNotification?.bankName === (savedBinBank?.bankName || modalBankName) &&
-                  activeCardOrder.activeCardNotification?.phoneNumber === (savedBinBank?.phoneNumber || modalBankPhone);
-
-                return (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-black uppercase tracking-wider text-gray-500">
-                        {savedBinBank && !isEditingModalBank
-                          ? `Auto-Matched Bank (BIN ${bin6})`
-                          : hasValidBin
-                          ? `Save Bank & Number for BIN ${bin6}`
-                          : 'Enter Bank & Helpline Number'}
-                      </label>
-                      {hasValidBin && (
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
-                          6-Digit: {bin6}
-                        </span>
-                      )}
-                    </div>
-
-                    {savedBinBank && !isEditingModalBank ? (
-                      <div className="space-y-3">
-                        <div className="p-3.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 shadow-xs flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                              <Landmark size={18} />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <h4 className="font-black text-gray-900 text-sm truncate">{savedBinBank.bankName}</h4>
-                                {isAlreadySent && (
-                                  <span className="text-[9px] font-black uppercase bg-indigo-600 text-white px-2 py-0.5 rounded-full shrink-0">
-                                    Sent
-                                  </span>
-                                )}
-                              </div>
-                              <p className="font-mono text-xs font-bold text-indigo-700 mt-0.5">{savedBinBank.phoneNumber}</p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalBankName(savedBinBank.bankName);
-                              setModalBankPhone(savedBinBank.phoneNumber);
-                              setIsEditingModalBank(true);
-                            }}
-                            className="p-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer shrink-0 flex items-center gap-1 text-[11px] font-black"
-                            title="Edit saved bank name & number for this 6-digit BIN"
-                          >
-                            <Edit3 size={13} />
-                            <span>Edit</span>
-                          </button>
+              <label className="text-[11px] font-black uppercase tracking-wider text-gray-500 block">
+                Choose Bank Helpline:
+              </label>
+              <div className="space-y-2">
+                {ACTIVE_CARD_BANKS.map((bank) => {
+                  const isSelected = activeCardOrder.activeCardNotification?.bankName === bank.name;
+                  return (
+                    <button
+                      key={bank.name}
+                      type="button"
+                      onClick={() => handleSendActiveCardNotification(activeCardOrder.id, bank.name, bank.phone)}
+                      className={`w-full flex items-center justify-between p-3 rounded-2xl border-2 transition-all cursor-pointer text-left group ${
+                        isSelected 
+                          ? 'border-indigo-600 bg-indigo-50 shadow-xs' 
+                          : 'border-gray-200 hover:border-indigo-500 hover:bg-indigo-50/40 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${
+                          isSelected ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 group-hover:bg-indigo-100 group-hover:text-indigo-700'
+                        }`}>
+                          <Landmark size={15} />
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSendActiveCardNotification(
-                              activeCardOrder.id,
-                              savedBinBank.bankName,
-                              savedBinBank.phoneNumber
-                            )
-                          }
-                          className="w-full h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
-                        >
-                          <PhoneCall size={15} />
-                          <span>{isAlreadySent ? 'Resend Active Card Notification' : 'Send Active Card Notification'}</span>
-                        </button>
+                        <div>
+                          <h4 className="font-black text-gray-900 text-xs sm:text-sm">{bank.name}</h4>
+                          <p className="font-mono text-[11px] font-bold text-gray-500 group-hover:text-indigo-600">{bank.phone}</p>
+                        </div>
                       </div>
-                    ) : (
-                      <div className="space-y-3 bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
-                            Bank Name
-                          </label>
-                          <input
-                            type="text"
-                            value={modalBankName}
-                            onChange={(e) => setModalBankName(e.target.value)}
-                            placeholder="e.g. Maybank, CIMB, Meezan Bank"
-                            className="w-full h-10 px-3 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none bg-white text-xs font-bold text-gray-900"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
-                            Bank Helpline Number
-                          </label>
-                          <input
-                            type="text"
-                            value={modalBankPhone}
-                            onChange={(e) => setModalBankPhone(e.target.value)}
-                            placeholder="e.g. +603-2074-8077"
-                            className="w-full h-10 px-3 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none bg-white font-mono text-xs font-bold text-gray-900"
-                          />
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                          {hasValidBin && (
-                            <button
-                              type="button"
-                              disabled={!modalBankName.trim() || !modalBankPhone.trim()}
-                              onClick={async () => {
-                                await handleSaveBinBank(bin6, modalBankName, modalBankPhone);
-                                setIsEditingModalBank(false);
-                              }}
-                              className="sm:w-2/5 h-10 rounded-xl border-2 border-indigo-600 text-indigo-700 bg-white hover:bg-indigo-50 disabled:opacity-50 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer"
-                            >
-                              <Check size={14} />
-                              <span>Save BIN</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={!modalBankName.trim() || !modalBankPhone.trim()}
-                            onClick={async () => {
-                              const bank = modalBankName.trim();
-                              const phone = modalBankPhone.trim();
-                              if (hasValidBin) {
-                                await handleSaveBinBank(bin6, bank, phone);
-                              }
-                              await handleSendActiveCardNotification(activeCardOrder.id, bank, phone);
-                            }}
-                            className="flex-1 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
-                          >
-                            <PhoneCall size={14} />
-                            <span>{hasValidBin ? 'Save & Send' : 'Send Notification'}</span>
-                          </button>
-                        </div>
-
-                        {savedBinBank && isEditingModalBank && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalBankName(savedBinBank.bankName);
-                              setModalBankPhone(savedBinBank.phoneNumber);
-                              setIsEditingModalBank(false);
-                            }}
-                            className="w-full text-[11px] font-bold text-gray-500 hover:text-gray-800 py-1 cursor-pointer"
-                          >
-                            Cancel Edit (Use Saved: {savedBinBank.bankName})
-                          </button>
+                      <div className="flex items-center gap-1.5">
+                        {isSelected && (
+                          <span className="text-[10px] font-black uppercase bg-indigo-600 text-white px-2 py-0.5 rounded-full">
+                            Sent
+                          </span>
                         )}
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                          isSelected ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-400 group-hover:bg-indigo-600 group-hover:text-white'
+                        }`}>
+                          <PhoneCall size={12} />
+                        </div>
                       </div>
-                    )}
-                  </div>
-                );
-              })()}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Note Preview for Admin */}

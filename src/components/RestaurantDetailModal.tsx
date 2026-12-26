@@ -19,7 +19,7 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({
   onAddToCart,
   isFavorite,
   onToggleFavorite,
-  selectedCity = 'Kuala Lumpur'
+  selectedCity = 'Islamabad'
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -126,7 +126,7 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({
                 {restaurant.deliveryFee === 0 ? (
                   <span className="text-emerald-300 font-bold">Free Delivery</span>
                 ) : (
-                  <span>Delivery: RM {restaurant.deliveryFee}</span>
+                  <span>Delivery: Rs. {restaurant.deliveryFee}</span>
                 )}
               </div>
             </div>
@@ -220,10 +220,10 @@ export const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({
                     <div className="flex items-center justify-between pt-1">
                       <div className="flex items-baseline gap-1.5">
                         <span className="font-black text-gray-900 text-sm">
-                          RM {getDiscountedPrice(item.price)}
+                          Rs. {getDiscountedPrice(item.price)}
                         </span>
                         <span className="text-xs line-through text-gray-400">
-                          RM {item.price}
+                          Rs. {item.price}
                         </span>
                         <span className="text-[10px] bg-pink-100 text-[#ff2b85] px-1 py-0.5 rounded font-black">
                           40% OFF

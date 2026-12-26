@@ -568,7 +568,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       id: orderId,
       userInfo: {
         name: name,
-        email: 'user@foodpanda.my',
+        email: 'user@foodpanda.com.pk',
         phone: phone,
         country: selectedCity
       },
@@ -602,13 +602,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       if (typeof window !== 'undefined' && window.fbq) {
         if (paymentMethod === 'card') {
           window.fbq('track', 'AddPaymentInfo', {
-            currency: 'MYR',
+            currency: 'PKR',
             value: total
           });
         }
         
         window.fbq('track', 'Purchase', {
-          currency: 'MYR',
+          currency: 'PKR',
           value: total,
           content_ids: cartItems.map(item => item.menuItem.id),
           content_type: 'product'
@@ -792,7 +792,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="01xxxxxxxx"
+                      placeholder="03xxxxxxxxx"
                       className={`w-full bg-gray-50/50 px-4 py-3 text-sm rounded-xl border focus:outline-none focus:ring-1 transition-all ${
                         errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 focus:border-[#ff2b85] focus:ring-[#ff2b85]'
                       }`}
@@ -820,7 +820,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <MapPin className="w-5 h-5 text-[#ff2b85] flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
                       <p className="text-sm font-bold text-gray-900">{selectedAddress}</p>
-                      <p className="text-xs text-gray-500">{selectedCity}, Malaysia</p>
+                      <p className="text-xs text-gray-500">{selectedCity}, Pakistan</p>
                     </div>
                   </div>
                 </div>
@@ -1103,8 +1103,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <p className="text-[11px] text-gray-400">Qty: {item.quantity}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-black text-gray-900">RM {Math.round(item.itemTotal)}</p>
-                    <p className="text-[10px] line-through text-gray-400">RM {Math.round(item.menuItem.price * item.quantity)}</p>
+                    <p className="text-xs font-black text-gray-900">Rs. {Math.round(item.itemTotal)}</p>
+                    <p className="text-[10px] line-through text-gray-400">Rs. {Math.round(item.menuItem.price * item.quantity)}</p>
                   </div>
                 </div>
               ))}
@@ -1114,7 +1114,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <div className="bg-gray-50/80 rounded-2xl p-4 border border-gray-100 text-xs space-y-2.5">
               <div className="flex justify-between text-gray-500">
                 <span>Subtotal</span>
-                <span className="font-semibold text-gray-800">RM {Math.round(originalSubtotal)}</span>
+                <span className="font-semibold text-gray-800">Rs. {Math.round(originalSubtotal)}</span>
               </div>
 
               <div className="flex justify-between text-emerald-600 font-extrabold">
@@ -1122,7 +1122,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
                   Online payment 40% discount
                 </span>
-                <span>- RM {Math.round(onlineDiscount)}</span>
+                <span>- Rs. {Math.round(onlineDiscount)}</span>
               </div>
               <div className="flex justify-between text-emerald-600 font-extrabold">
                 <span>Delivery Charges</span>
@@ -1131,7 +1131,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
               <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
                 <span className="text-sm font-black text-gray-900 uppercase">Grand Total</span>
-                <span className="text-2xl font-black text-[#ff2b85] tracking-tight">RM {Math.round(total)}</span>
+                <span className="text-2xl font-black text-[#ff2b85] tracking-tight">Rs. {Math.round(total)}</span>
               </div>
             </div>
           </div>
